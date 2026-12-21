@@ -62,7 +62,9 @@ Build charity project lifecycle, donations, and help requests with linked financ
 
 ## Continue on another PC
 
-1. Clone this repository and check out the branch containing this progress file. Read this file and [PHASE_EXECUTION_PLAN.md](PHASE_EXECUTION_PLAN.md) before starting work.
+The latest coding milestones are committed locally on branch `home_pc` through Phase 2.4. This branch has **not been pushed to GitHub**: the attempted push was blocked by automatic approval review, which required explicit authorization to export the repository to the configured remote. A fresh GitHub clone cannot retrieve these milestones until that push is approved and succeeds.
+
+1. After the branch is available on GitHub, clone this repository and check out `home_pc`. Read this file and [PHASE_EXECUTION_PLAN.md](PHASE_EXECUTION_PLAN.md) before starting work.
 2. Follow the [README local setup](../README.md): install Composer and npm packages, create a local `.env` from `.env.example`, generate an app key, create the database, migrate, and seed roles. Supply your own initial Super Admin credentials in `.env` before seeding.
 3. Run `php artisan test` and `npm run build` to verify the new machine. Start with Phase 2.5; keep the owner’s manual acceptance status separate from coding status.
 
