@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from '@/stores/authStore';
 
 const routes = [
     // Public Front Pages
@@ -182,6 +183,27 @@ const routes = [
     }
 ];
 
+const protectedPermissions = {
+    'admin-dashboard': 'view-admin-dashboard',
+    'treasurer-dashboard': 'view-treasurer-dashboard',
+    'member-dashboard': 'view-member-dashboard',
+    'admin-members': 'view-members',
+    'admin-members-pending': 'approve-members',
+    'admin-member-detail': 'view-member-details',
+    'admin-committee': 'view-committee',
+    'admin-chada': 'view-chada',
+    'admin-projects': 'view-projects',
+    'admin-donations': 'view-donations',
+    'admin-accounting': 'view-accounting',
+    'admin-accounting-reports': 'view-financial-report',
+    'admin-notices': 'view-notices',
+    'admin-jobs': 'view-notices',
+};
+
+for (const route of routes) {
+    if (protectedPermissions[route.name]) route.meta.permission = protectedPermissions[route.name];
+}
+
 const router = createRouter({
     history: createWebHistory(),
     routes,
@@ -190,9 +212,22 @@ const router = createRouter({
     }
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to) => {
     document.title = to.meta.title ? `${to.meta.title}` : 'Alumni Association of NS - 12';
-    next();
+    if (!to.meta.permission) return true;
+
+    const auth = useAuthStore();
+    try {
+        await auth.fetchUser();
+    } catch {
+        return { name: 'login', query: { redirect: to.fullPath } };
+    }
+
+    if (to.path.startsWith('/admin/') && !auth.roles.some(role => ['Super Admin', 'Admin', 'Treasurer', 'Committee Member'].includes(role))) {
+        return { name: 'home' };
+    }
+    if (!auth.hasPermission(to.meta.permission)) return { name: 'home' };
+    return true;
 });
 
 export default router;

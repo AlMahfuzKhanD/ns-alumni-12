@@ -1,47 +1,19 @@
 <template>
     <PublicLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <!-- Role Switcher Quick Pill Bar (For testing ease) -->
-            <div class="p-3 bg-white rounded-2xl border border-border-main flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <div class="flex items-center space-x-2 text-xs">
-                    <span class="font-bold text-text-main flex items-center">
-                        <User class="w-4 h-4 mr-1 text-primary" />
-                        Dashboard Role Switcher:
-                    </span>
-                    <span class="text-text-muted hidden sm:inline">(Currently viewing as General Alumni Member)</span>
-                </div>
-
-                <div class="flex items-center space-x-2">
-                    <router-link
-                        to="/admin/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Super Admin View
-                    </router-link>
-                    <router-link
-                        to="/admin/treasurer"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Treasurer View
-                    </router-link>
-                    <router-link
-                        to="/member/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-white shadow-xs"
-                    >
-                        Member View
-                    </router-link>
-                </div>
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Preview data: balances and activity below are sample figures until the member dashboard is connected to live records.
             </div>
-
+            <button type="button" @click="handleLogout" class="text-sm font-semibold text-primary hover:underline">Sign out</button>
             <!-- Member Identity Banner -->
             <div class="p-6 sm:p-8 bg-gradient-to-r from-primary to-blue-900 rounded-3xl text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
                 <div class="flex items-center space-x-4">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center font-black text-2xl shrink-0">
-                        TA
+                        {{ authStore.user?.name?.slice(0, 2).toUpperCase() || 'NS' }}
                     </div>
                     <div>
                         <div class="flex items-center space-x-2.5">
-                            <h2 class="text-xl sm:text-2xl font-black">Tanvir Ahmed</h2>
+                            <h2 class="text-xl sm:text-2xl font-black">{{ authStore.user?.name }}</h2>
                             <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-secondary text-white">
                                 Active Member
                             </span>
@@ -256,6 +228,8 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/authStore';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import StatsCard from '@/components/dashboard/StatsCard.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
@@ -274,6 +248,13 @@ import {
 } from 'lucide-vue-next';
 
 const isPayChadaModalOpen = ref(false);
+const authStore = useAuthStore();
+const router = useRouter();
+
+const handleLogout = async () => {
+    await authStore.logout();
+    router.push('/auth/login');
+};
 
 const myHistory = [
     { ref: 'REC-2026-0812', purpose: 'Monthly Chada (August 2026)', channel: 'bKash', date: 'Aug 10, 2026', amount: 100 },

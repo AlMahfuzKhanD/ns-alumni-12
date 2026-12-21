@@ -76,6 +76,7 @@
             >
                 Sign In to Member Portal
             </BaseButton>
+            <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
 
             <!-- Register Link -->
             <div class="text-center pt-2">
@@ -90,35 +91,6 @@
                 </p>
             </div>
 
-            <!-- Simulated Role Selector for UI Preview -->
-            <div class="mt-6 pt-5 border-t border-dashed border-border-main text-center">
-                <p class="text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-2">
-                    Demo Preview Logins
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                    <button
-                        type="button"
-                        @click="fillDemo('member')"
-                        class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-text-main font-medium transition-colors"
-                    >
-                        General Member
-                    </button>
-                    <button
-                        type="button"
-                        @click="fillDemo('treasurer')"
-                        class="px-2.5 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 text-secondary font-medium transition-colors"
-                    >
-                        Treasurer
-                    </button>
-                    <button
-                        type="button"
-                        @click="fillDemo('admin')"
-                        class="px-2.5 py-1 text-xs rounded-lg bg-primary-light hover:bg-blue-100 text-primary font-medium transition-colors"
-                    >
-                        Super Admin
-                    </button>
-                </div>
-            </div>
         </form>
     </AuthLayout>
 </template>
@@ -137,6 +109,7 @@ const authStore = useAuthStore();
 
 const showPassword = ref(false);
 const isLoading = ref(false);
+const formError = ref('');
 
 const form = ref({
     identifier: '',
@@ -149,21 +122,9 @@ const errors = ref({
     password: ''
 });
 
-const fillDemo = (role) => {
-    if (role === 'admin') {
-        form.value.identifier = 'admin@nsalumni.org';
-        form.value.password = 'SuperAdmin@2026';
-    } else if (role === 'treasurer') {
-        form.value.identifier = 'treasurer@nsalumni.org';
-        form.value.password = 'Treasurer@2026';
-    } else {
-        form.value.identifier = '01712345678';
-        form.value.password = 'Member@2026';
-    }
-};
-
-const handleLogin = () => {
+const handleLogin = async () => {
     errors.value = { identifier: '', password: '' };
+    formError.value = '';
 
     if (!form.value.identifier) {
         errors.value.identifier = 'Phone or email is required';
@@ -176,35 +137,23 @@ const handleLogin = () => {
 
     isLoading.value = true;
 
-    // Simulate login response
-    setTimeout(() => {
-        isLoading.value = false;
-
-        let roleName = 'Member';
-        if (form.value.identifier.includes('admin')) {
-            roleName = 'Super Admin';
-        } else if (form.value.identifier.includes('treasurer')) {
-            roleName = 'Treasurer';
-        }
-
-        authStore.setUser(
-            {
-                name: roleName === 'Member' ? 'Tanvir Ahmed' : (roleName === 'Treasurer' ? 'Mahmudul Hasan' : 'Super Admin'),
-                email: form.value.identifier.includes('@') ? form.value.identifier : 'member@nsalumni.org',
-                phone: '01712345678',
-                memberCode: 'NS12-0001',
-                batchYear: '2012'
-            },
-            [roleName],
-            ['view-dashboard', 'manage-chada', 'view-members']
-        );
-
-        // Redirect based on role
-        if (roleName === 'Super Admin' || roleName === 'Treasurer') {
+    try {
+        await authStore.login(form.value);
+        if (authStore.hasPermission('view-admin-dashboard')) {
             router.push('/admin/dashboard');
+        } else if (authStore.hasPermission('view-treasurer-dashboard')) {
+            router.push('/admin/treasurer');
         } else {
-            router.push('/');
+            router.push('/member/dashboard');
         }
-    }, 800);
+    } catch (error) {
+        formError.value = error.response?.data?.message || 'Sign in failed. Please try again.';
+        errors.value = {
+            identifier: error.response?.data?.errors?.identifier?.[0] || '',
+            password: error.response?.data?.errors?.password?.[0] || '',
+        };
+    } finally {
+        isLoading.value = false;
+    }
 };
 </script>

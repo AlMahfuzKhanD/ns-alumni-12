@@ -38,7 +38,10 @@
                     </nav>
 
                     <!-- Action Buttons -->
-                    <div class="hidden sm:flex items-center space-x-3">
+                    <div v-if="authStore.isAuthenticated" class="hidden sm:flex items-center space-x-3">
+                        <router-link :to="dashboardPath" class="text-sm font-semibold text-primary hover:underline">My dashboard</router-link>
+                    </div>
+                    <div v-else class="hidden sm:flex items-center space-x-3">
                         <router-link to="/auth/login">
                             <BaseButton variant="outline" size="sm">
                                 Login
@@ -89,12 +92,15 @@
                 </div>
 
                 <div class="pt-3 border-t border-border-main flex flex-col space-y-2">
-                    <router-link to="/auth/login" @click="isMobileMenuOpen = false">
+                    <router-link v-if="authStore.isAuthenticated" :to="dashboardPath" @click="isMobileMenuOpen = false">
+                        <BaseButton variant="primary" fullWidth>My dashboard</BaseButton>
+                    </router-link>
+                    <router-link v-else to="/auth/login" @click="isMobileMenuOpen = false">
                         <BaseButton variant="outline" fullWidth>
                             Login
                         </BaseButton>
                     </router-link>
-                    <router-link to="/auth/register" @click="isMobileMenuOpen = false">
+                    <router-link v-if="!authStore.isAuthenticated" to="/auth/register" @click="isMobileMenuOpen = false">
                         <BaseButton variant="primary" fullWidth>
                             Join Association
                         </BaseButton>
@@ -167,10 +173,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useAuthStore } from '@/stores/authStore';
 
 const isMobileMenuOpen = ref(false);
+const authStore = useAuthStore();
+const dashboardPath = computed(() => authStore.hasPermission('view-admin-dashboard')
+    ? '/admin/dashboard'
+    : authStore.hasPermission('view-treasurer-dashboard') ? '/admin/treasurer' : '/member/dashboard');
 
 const navItems = [
     { label: 'Home', path: '/' },

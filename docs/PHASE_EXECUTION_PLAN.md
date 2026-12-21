@@ -5,6 +5,8 @@
 
 ## 📌 How to Use This Plan
 
+For the verified implementation status, see [PROGRESS.md](PROGRESS.md). A checked UI task in this plan means its prototype screen exists; it does not mean the backend flow is live.
+
 Whenever you want to build a step, simply prompt:
 > **"Read docs/PHASE_EXECUTION_PLAN.md, implement Phase X.X, and give me a completion summary."**
 
@@ -173,7 +175,7 @@ Upon receiving the command for any phase, the agent will:
 ### 🔑 Phase 2.2: Authentication, Sanctum & RBAC Seeding
 * **Primary Reference Docs**: [`04_permission_access_control.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/04_permission_access_control.md), [`05_authentication_flow.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/05_authentication_flow.md)
 * **Objective**: Configure Laravel Sanctum, seed Spatie roles & permissions, and build auth controllers.
-* **Verification**: Initial SuperAdmin seed exists; auth routes return correct Sanctum tokens/sessions.
+* **Verification**: Roles and permissions seed idempotently; an initial Super Admin can be seeded with explicit local credentials; auth routes use Sanctum sessions. [COMPLETED ON SQLITE]
 
 ---
 
