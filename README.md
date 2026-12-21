@@ -32,6 +32,8 @@ vendor/bin/pint --test
 
 Tests use an in-memory SQLite database. `.env`, `vendor`, `node_modules`, the local SQLite database, and compiled assets are intentionally ignored by Git.
 
+When moving to another PC, clone the branch with your latest work, run the local setup above, and read [project progress](docs/PROGRESS.md) for the exact phase handoff. Local `.env` values and database records need separate secure transfer if you want to retain them.
+
 ## Current status
 
-The frontend is a UI prototype with sample business data. Phases 2.1 and 2.2 provide the schema and real session authentication. Member approvals, business APIs, and most frontend data integration remain to be built. See [project progress](docs/PROGRESS.md) for the verified status and [the execution plan](docs/PHASE_EXECUTION_PLAN.md) for the phase sequence.
+The frontend is a UI prototype with sample finance, project, notice, and dashboard data. Phases 2.1–2.3 provide the schema, session authentication, and live member and committee workflows. Remaining business APIs and frontend integration are tracked in [project progress](docs/PROGRESS.md) and [the execution plan](docs/PHASE_EXECUTION_PLAN.md). The owner will manually test and accept each phase after the coding phases are finished.

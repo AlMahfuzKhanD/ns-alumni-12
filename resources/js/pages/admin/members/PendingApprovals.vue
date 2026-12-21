@@ -4,6 +4,8 @@
         subtitle="Review, verify batch identity, and activate new alumni accounts."
     >
         <div class="space-y-6">
+            <p v-if="message" role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ message }}</p>
+            <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
             <!-- Navigation Back Bar -->
             <div class="flex items-center justify-between">
                 <router-link
@@ -17,14 +19,14 @@
                 <div class="flex items-center space-x-2">
                     <span class="text-xs text-text-muted">Verification Queue:</span>
                     <BaseBadge variant="warning" dot size="sm">
-                        {{ applicants.length }} Pending Review
+                        {{ total }} Pending Review
                     </BaseBadge>
                 </div>
             </div>
 
             <!-- Empty State -->
             <div
-                v-if="applicants.length === 0"
+                v-if="!loading && applicants.length === 0"
                 class="p-12 text-center bg-white rounded-2xl border border-border-main space-y-3"
             >
                 <div class="w-14 h-14 rounded-full bg-emerald-50 text-secondary border border-emerald-200 mx-auto flex items-center justify-center">
@@ -59,9 +61,6 @@
                                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-50 text-danger border border-red-200">
                                     Blood: {{ applicant.bloodGroup }}
                                 </span>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">
-                                    Roll #{{ applicant.rollNumber || 'Not specified' }}
-                                </span>
                             </div>
 
                             <p class="text-xs text-text-muted flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
@@ -72,7 +71,7 @@
                             </p>
 
                             <p class="text-[11px] text-text-muted/80 pt-1">
-                                Applied on {{ applicant.appliedAt }} &bull; Confirmed Batch NS-12 Honor Code Pledge
+                                Applied on {{ applicant.appliedAt }}
                             </p>
                         </div>
                     </div>
@@ -83,6 +82,7 @@
                             variant="outline"
                             size="sm"
                             @click="handleReject(applicant)"
+                            :disabled="busyId === applicant.id"
                         >
                             <template #icon>
                                 <XCircle class="w-4 h-4 text-danger" />
@@ -94,6 +94,7 @@
                             variant="success"
                             size="sm"
                             @click="handleApprove(applicant)"
+                            :disabled="busyId === applicant.id"
                         >
                             <template #icon>
                                 <CheckCircle class="w-4 h-4" />
@@ -103,67 +104,98 @@
                     </div>
                 </div>
             </div>
+            <div v-if="lastPage > 1" class="flex items-center justify-end gap-3 text-sm">
+                <BaseButton variant="outline" size="sm" :disabled="loading || page <= 1" @click="changePage(page - 1)">Previous</BaseButton>
+                <span>Page {{ page }} of {{ lastPage }}</span>
+                <BaseButton variant="outline" size="sm" :disabled="loading || page >= lastPage" @click="changePage(page + 1)">Next</BaseButton>
+            </div>
         </div>
     </AdminLayout>
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import { onMounted } from 'vue';
+import axios from 'axios';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { ArrowLeft, CheckCircle2, CheckCircle, XCircle } from 'lucide-vue-next';
 
-const applicants = ref([
-    {
-        id: 101,
-        name: 'Sabbir Ahmed Chowdhury',
-        phone: '01811223344',
-        email: 'sabbir.ac@gmail.com',
-        bloodGroup: 'O+',
-        rollNumber: '132',
-        profession: 'Textile Engineer',
-        organization: 'Square Textiles Ltd',
-        address: 'Uttara, Dhaka',
-        appliedAt: '2 hours ago'
-    },
-    {
-        id: 102,
-        name: 'Dr. Nusrat Jahan',
-        phone: '01799887766',
-        email: 'nusrat.jahan@yahoo.com',
-        bloodGroup: 'B+',
-        rollNumber: '109',
-        profession: 'Dental Surgeon',
-        organization: 'Apollo Dental Care',
-        address: 'Dhanmondi, Dhaka',
-        appliedAt: '5 hours ago'
-    },
-    {
-        id: 103,
-        name: 'Ashikur Rahman',
-        phone: '01655443322',
-        email: '',
-        bloodGroup: 'A+',
-        rollNumber: '145',
-        profession: 'Senior Officer',
-        organization: 'Eastern Bank PLC',
-        address: 'Mirpur, Dhaka',
-        appliedAt: 'Yesterday'
-    }
-]);
+const applicants = ref([]);
+const total = ref(0);
+const page = ref(1);
+const lastPage = ref(1);
+const loading = ref(false);
+const busyId = ref(null);
+const error = ref('');
+const message = ref('');
 
-const handleApprove = (applicant) => {
-    const code = `NS12-00${Math.floor(10 + Math.random() * 89)}`;
-    applicants.value = applicants.value.filter(a => a.id !== applicant.id);
-    alert(`Account Verified! ${applicant.name} has been activated with Member Code: ${code}. An SMS welcome notification was triggered.`);
-};
-
-const handleReject = (applicant) => {
-    const reason = prompt(`Enter reason for rejecting ${applicant.name}:`, 'Details could not be verified with Batch 2012 registry');
-    if (reason) {
-        applicants.value = applicants.value.filter(a => a.id !== applicant.id);
-        alert(`Application for ${applicant.name} was rejected. Note logged: "${reason}"`);
+const load = async () => {
+    loading.value = true;
+    error.value = '';
+    try {
+        const { data } = await axios.get('/api/v1/members/pending', { params: { page: page.value } });
+        total.value = data.total;
+        lastPage.value = data.last_page;
+        if (page.value > lastPage.value) {
+            page.value = lastPage.value;
+            await load();
+            return;
+        }
+        applicants.value = data.data.map(member => ({
+            id: member.id,
+            name: member.full_name,
+            phone: member.phone,
+            email: member.email,
+            bloodGroup: member.blood_group || '—',
+            profession: member.profession || '—',
+            organization: member.organization || '—',
+            address: member.address || '—',
+            appliedAt: new Date(member.created_at).toLocaleDateString(),
+        }));
+    } catch (requestError) {
+        error.value = requestError.response?.data?.message || 'Could not load applications.';
+    } finally {
+        loading.value = false;
     }
 };
+
+const changePage = (nextPage) => {
+    page.value = nextPage;
+    load();
+};
+
+const handleApprove = async (applicant) => {
+    if (!confirm(`Approve ${applicant.name} as a member?`)) return;
+    busyId.value = applicant.id;
+    error.value = '';
+    try {
+        const { data } = await axios.post(`/api/v1/members/${applicant.id}/approve`);
+        message.value = `${applicant.name} activated with code ${data.member_code}.`;
+        await load();
+    } catch (requestError) {
+        error.value = requestError.response?.data?.message || 'Approval failed.';
+    } finally {
+        busyId.value = null;
+    }
+};
+
+const handleReject = async (applicant) => {
+    const reason = prompt(`Reason for rejecting ${applicant.name}:`);
+    if (!reason?.trim()) return;
+    busyId.value = applicant.id;
+    error.value = '';
+    try {
+        await axios.post(`/api/v1/members/${applicant.id}/reject`, { reason: reason.trim() });
+        message.value = `${applicant.name}'s application was rejected.`;
+        await load();
+    } catch (requestError) {
+        error.value = requestError.response?.data?.message || 'Rejection failed.';
+    } finally {
+        busyId.value = null;
+    }
+};
+
+onMounted(load);
 </script>
