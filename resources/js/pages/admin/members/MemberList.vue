@@ -1,205 +1,94 @@
 <template>
-    <AdminLayout
-        title="Alumni Member Directory"
-        subtitle="Manage registered batchmates, verification statuses, and emergency blood directory."
-    >
+    <AdminLayout title="Alumni Member Directory" subtitle="Search members and review their current membership status.">
         <div class="space-y-6">
-            <!-- Header Actions Bar -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div class="flex items-center space-x-3">
-                    <router-link
-                        to="/admin/members"
-                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-primary text-white shadow-xs"
-                    >
-                        All Members ({{ members.length }})
-                    </router-link>
-                    <router-link
-                        to="/admin/members/pending"
-                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center space-x-1.5"
-                    >
-                        <span>Pending Approvals</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white">3</span>
+            <p v-if="message" role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ message }}</p>
+            <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-sm font-bold">{{ total }} members</span>
+                    <router-link v-if="auth.hasPermission('approve-members')" to="/admin/members/pending" class="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                        {{ pendingCount }} pending approvals
                     </router-link>
                 </div>
-
-                <div class="flex items-center space-x-2">
-                    <BaseButton variant="outline" size="sm" @click="handleExportCSV">
-                        Export CSV
-                    </BaseButton>
-                    <BaseButton variant="primary" size="sm" @click="isAddModalOpen = true">
-                        + Add Member Manually
-                    </BaseButton>
+                <div class="flex gap-2">
+                    <BaseButton v-if="auth.hasPermission('export-members')" variant="outline" size="sm" @click="exportMembers">Export CSV</BaseButton>
+                    <BaseButton v-if="auth.hasPermission('create-members')" variant="primary" size="sm" @click="isAddModalOpen = true">+ Add Member</BaseButton>
                 </div>
             </div>
 
-            <!-- Member List Table with Toolbar -->
             <BaseCard no-padding>
-                <BaseTable col-span="6">
+                <BaseTable col-span="7">
                     <template #toolbar>
-                        <!-- Search Input -->
-                        <div class="w-full sm:w-72">
-                            <BaseInput
-                                v-model="searchQuery"
-                                placeholder="Search by name, code, phone..."
-                            >
-                                <template #prefix>
-                                    <Search class="w-4 h-4 text-text-muted" />
-                                </template>
-                            </BaseInput>
-                        </div>
-
-                        <!-- Filter Dropdowns -->
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select
-                                v-model="selectedBloodGroup"
-                                class="h-11 px-3 text-xs bg-white text-text-main rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            >
-                                <option value="">All Blood Groups</option>
-                                <option v-for="bg in ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']" :key="bg" :value="bg">
-                                    {{ bg }}
-                                </option>
+                        <div class="flex w-full flex-wrap gap-2">
+                            <BaseInput v-model="searchQuery" placeholder="Search name, code, phone" class="min-w-56 flex-1" />
+                            <BaseInput v-model="selectedBatchYear" type="number" placeholder="Batch year" class="w-32" />
+                            <BaseInput v-model="selectedProfession" placeholder="Profession" class="w-40" />
+                            <select v-model="selectedBloodGroup" class="rounded-xl border border-border-main bg-white px-3 text-xs">
+                                <option value="">All blood groups</option>
+                                <option v-for="group in bloodGroups" :key="group" :value="group">{{ group }}</option>
                             </select>
-
-                            <select
-                                v-model="selectedStatus"
-                                class="h-11 px-3 text-xs bg-white text-text-main rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            >
-                                <option value="">All Statuses</option>
-                                <option value="Active">Active</option>
-                                <option value="Pending">Pending</option>
-                                <option value="Inactive">Inactive</option>
+                            <select v-model="selectedStatus" class="rounded-xl border border-border-main bg-white px-3 text-xs">
+                                <option value="">All statuses</option>
+                                <option value="active">Active</option>
+                                <option value="pending">Pending</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="suspended">Suspended</option>
                             </select>
                         </div>
                     </template>
-
                     <template #head>
-                        <th class="px-5 py-3">Member ID</th>
-                        <th class="px-5 py-3">Alumnus Name</th>
-                        <th class="px-5 py-3">Blood Group</th>
-                        <th class="px-5 py-3">Mobile Contact</th>
-                        <th class="px-5 py-3">Profession & Workplace</th>
+                        <th class="px-5 py-3">Member code</th>
+                        <th class="px-5 py-3">Name</th>
+                        <th class="px-5 py-3">Batch</th>
+                        <th class="px-5 py-3">Blood</th>
+                        <th class="px-5 py-3">Phone</th>
                         <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3 text-right">Actions</th>
+                        <th class="px-5 py-3 text-right">Details</th>
                     </template>
-
                     <template #body>
-                        <tr
-                            v-for="member in filteredMembers"
-                            :key="member.code"
-                            class="hover:bg-slate-50 transition-colors text-xs"
-                        >
-                            <td class="px-5 py-3.5 font-mono font-bold text-primary">
-                                {{ member.code }}
+                        <tr v-for="member in members" :key="member.id" class="text-xs hover:bg-slate-50">
+                            <td class="px-5 py-3 font-mono font-bold text-primary">{{ member.member_code || 'Pending' }}</td>
+                            <td class="px-5 py-3">
+                                <p class="font-bold">{{ member.full_name }}</p>
+                                <p class="text-text-muted">{{ member.profession || '—' }} {{ member.organization ? `· ${member.organization}` : '' }}</p>
                             </td>
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center space-x-2.5">
-                                    <div class="w-7 h-7 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-xs">
-                                        {{ member.name.charAt(0) }}
-                                    </div>
-                                    <div>
-                                        <p class="font-bold text-text-main">{{ member.name }}</p>
-                                        <p class="text-[11px] text-text-muted">Roll: {{ member.roll || 'N/A' }}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-50 text-danger border border-red-200">
-                                    {{ member.bloodGroup }}
-                                </span>
-                            </td>
-                            <td class="px-5 py-3.5 font-medium text-text-muted">
-                                {{ member.phone }}
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <p class="font-semibold text-text-main">{{ member.profession }}</p>
-                                <p class="text-[11px] text-text-muted">{{ member.organization }}</p>
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <BaseBadge :variant="member.status === 'Active' ? 'secondary' : (member.status === 'Pending' ? 'warning' : 'neutral')" dot size="sm">
-                                    {{ member.status }}
-                                </BaseBadge>
-                            </td>
-                            <td class="px-5 py-3.5 text-right space-x-2">
-                                <router-link :to="`/admin/members/${member.id}`">
-                                    <BaseButton variant="outline" size="sm">
-                                        View
-                                    </BaseButton>
-                                </router-link>
-                            </td>
+                            <td class="px-5 py-3">{{ member.batch_year }}</td>
+                            <td class="px-5 py-3">{{ member.blood_group || '—' }}</td>
+                            <td class="px-5 py-3">{{ member.phone }}</td>
+                            <td class="px-5 py-3"><BaseBadge :variant="member.membership_status === 'active' ? 'secondary' : 'warning'" size="sm">{{ member.membership_status }}</BaseBadge></td>
+                            <td class="px-5 py-3 text-right"><router-link :to="`/admin/members/${member.id}`" class="font-semibold text-primary hover:underline">View</router-link></td>
                         </tr>
-
-                        <tr v-if="filteredMembers.length === 0">
-                            <td colspan="7" class="py-12 text-center text-text-muted">
-                                No members match your search filter.
-                            </td>
-                        </tr>
+                        <tr v-if="!loading && members.length === 0"><td colspan="7" class="p-10 text-center text-text-muted">No members found.</td></tr>
+                        <tr v-if="loading"><td colspan="7" class="p-10 text-center text-text-muted">Loading members…</td></tr>
                     </template>
-
                     <template #pagination>
-                        <span class="text-xs text-text-muted">Showing {{ filteredMembers.length }} of {{ members.length }} members</span>
-                        <div class="flex items-center space-x-1">
-                            <BaseButton variant="outline" size="sm" :disabled="true">Previous</BaseButton>
-                            <BaseButton variant="outline" size="sm" :disabled="true">Next</BaseButton>
+                        <span class="text-xs text-text-muted">Page {{ page }} of {{ lastPage }}</span>
+                        <div class="flex gap-2">
+                            <BaseButton variant="outline" size="sm" :disabled="page <= 1" @click="page--">Previous</BaseButton>
+                            <BaseButton variant="outline" size="sm" :disabled="page >= lastPage" @click="page++">Next</BaseButton>
                         </div>
                     </template>
                 </BaseTable>
             </BaseCard>
 
-            <!-- Add Member Manually Modal -->
-            <BaseModal
-                v-model="isAddModalOpen"
-                title="Add New Member"
-                subtitle="Manually register an alumnus into Batch NS-12 registry"
-                max-width="md"
-            >
-                <div class="space-y-4">
-                    <BaseInput
-                        v-model="newMember.name"
-                        label="Full Name"
-                        placeholder="e.g. Shakil Ahmed"
-                        required
-                    />
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <BaseInput
-                            v-model="newMember.phone"
-                            label="Phone Number"
-                            placeholder="017XXXXXXXX"
-                            required
-                        />
-
-                        <BaseSelect
-                            v-model="newMember.bloodGroup"
-                            label="Blood Group"
-                            placeholder="Select"
-                            :options="['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']"
-                            required
-                        />
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <BaseInput
-                            v-model="newMember.profession"
-                            label="Profession"
-                            placeholder="e.g. Engineer"
-                            required
-                        />
-
-                        <BaseInput
-                            v-model="newMember.organization"
-                            label="Organization"
-                            placeholder="e.g. BUET"
-                        />
-                    </div>
+            <BaseModal v-model="isAddModalOpen" title="Add member" subtitle="Create an active member account" max-width="md">
+                <div class="space-y-3">
+                    <BaseInput v-model="form.full_name" label="Full name" required />
+                    <BaseInput v-model="form.phone" label="Phone" required />
+                    <BaseInput v-model="form.email" label="Email (optional)" type="email" />
+                    <BaseInput v-model="form.batch_year" label="Batch year" type="number" required />
+                    <BaseInput v-model="form.address" label="Address" required />
+                    <BaseSelect v-model="form.blood_group" label="Blood group" placeholder="Optional" :options="bloodGroups" />
+                    <BaseInput v-model="form.profession" label="Profession (optional)" />
+                    <BaseInput v-model="form.organization" label="Organization (optional)" />
+                    <BaseInput v-model="form.password" label="Initial password" type="password" help-text="At least 8 characters with uppercase, lowercase, number, and symbol. Share securely." required />
+                    <BaseInput v-model="form.password_confirmation" label="Confirm password" type="password" required />
+                    <p v-if="formError" role="alert" class="text-xs text-danger">{{ formError }}</p>
                 </div>
-
                 <template #footer="{ close }">
-                    <BaseButton variant="outline" size="sm" @click="close">
-                        Cancel
-                    </BaseButton>
-                    <BaseButton variant="primary" size="sm" @click="handleAddMember(close)">
-                        Save & Activate Member
-                    </BaseButton>
+                    <BaseButton variant="outline" size="sm" @click="close">Cancel</BaseButton>
+                    <BaseButton variant="primary" size="sm" :loading="saving" @click="createMember(close)">Create member</BaseButton>
                 </template>
             </BaseModal>
         </div>
@@ -207,7 +96,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import axios from 'axios';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseTable from '@/components/ui/BaseTable.vue';
@@ -216,73 +106,97 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
-import { Search } from 'lucide-vue-next';
+import { useAuthStore } from '@/stores/authStore';
 
-const isAddModalOpen = ref(false);
+const auth = useAuthStore();
+const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+const members = ref([]);
+const total = ref(0);
+const pendingCount = ref(0);
+const page = ref(1);
+const lastPage = ref(1);
 const searchQuery = ref('');
 const selectedBloodGroup = ref('');
+const selectedBatchYear = ref('');
+const selectedProfession = ref('');
 const selectedStatus = ref('');
+const loading = ref(false);
+const saving = ref(false);
+const error = ref('');
+const formError = ref('');
+const message = ref('');
+const isAddModalOpen = ref(false);
+const emptyForm = () => ({ full_name: '', phone: '', email: '', batch_year: '2012', address: '', blood_group: '', profession: '', organization: '', password: '', password_confirmation: '' });
+const form = ref(emptyForm());
+let debounce;
 
-const newMember = ref({
-    name: '',
-    phone: '',
-    bloodGroup: 'B+',
-    profession: '',
-    organization: ''
-});
-
-const members = ref([
-    { id: 1, code: 'NS12-0001', name: 'Tanvir Ahmed', roll: '101', bloodGroup: 'O+', phone: '01711223344', profession: 'Sr. Software Architect', organization: 'Tech Solutions Ltd', status: 'Active' },
-    { id: 2, code: 'NS12-0002', name: 'Dr. Rafiqul Islam', roll: '104', bloodGroup: 'B+', phone: '01722334455', profession: 'Assistant Professor', organization: 'Dhaka Medical College', status: 'Active' },
-    { id: 3, code: 'NS12-0003', name: 'Mahmudul Hasan', roll: '108', bloodGroup: 'A+', phone: '01733445566', profession: 'Financial Analyst', organization: 'Standard Chartered Bank', status: 'Active' },
-    { id: 4, code: 'NS12-0004', name: 'Kamrul Hasan', roll: '112', bloodGroup: 'AB+', phone: '01744556677', profession: 'Managing Director', organization: 'Apex Ventures', status: 'Active' },
-    { id: 5, code: 'NS12-0005', name: 'Sajid Karim', roll: '115', bloodGroup: 'O-', phone: '01755667788', profession: 'Head of Marketing', organization: 'Grameenphone', status: 'Active' },
-    { id: 6, code: 'NS12-0006', name: 'Nafis Imtiaz', roll: '119', bloodGroup: 'B-', phone: '01766778899', profession: 'Executive Engineer', organization: 'PWD Bangladesh', status: 'Active' },
-    { id: 7, code: 'NS12-0007', name: 'Zubair Hossain', roll: '122', bloodGroup: 'A-', phone: '01777889900', profession: 'Lead Operations Specialist', organization: 'BRAC International', status: 'Active' },
-    { id: 8, code: 'NS12-0008', name: 'Fahim Faisal', roll: '125', bloodGroup: 'O+', phone: '01788990011', profession: 'Commercial Manager', organization: 'Unilever Bangladesh', status: 'Active' }
-]);
-
-const filteredMembers = computed(() => {
-    return members.value.filter(m => {
-        const matchesSearch = !searchQuery.value ||
-            m.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-            m.code.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-            m.phone.includes(searchQuery.value);
-
-        const matchesBlood = !selectedBloodGroup.value || m.bloodGroup === selectedBloodGroup.value;
-        const matchesStatus = !selectedStatus.value || m.status === selectedStatus.value;
-
-        return matchesSearch && matchesBlood && matchesStatus;
-    });
-});
-
-const handleAddMember = (closeModal) => {
-    if (!newMember.value.name || !newMember.value.phone) {
-        alert('Please provide full name and phone number');
-        return;
+const loadMembers = async () => {
+    loading.value = true;
+    error.value = '';
+    try {
+        const { data } = await axios.get('/api/v1/members', { params: {
+            page: page.value, search: searchQuery.value || undefined,
+            blood_group: selectedBloodGroup.value || undefined,
+            batch_year: selectedBatchYear.value || undefined,
+            profession: selectedProfession.value || undefined,
+            status: selectedStatus.value || undefined,
+        } });
+        members.value = data.data;
+        total.value = data.total;
+        lastPage.value = data.last_page;
+    } catch (requestError) {
+        error.value = requestError.response?.data?.message || 'Could not load members.';
+    } finally {
+        loading.value = false;
     }
-
-    const nextId = members.value.length + 1;
-    const formattedCode = `NS12-00${nextId < 10 ? '0' + nextId : nextId}`;
-
-    members.value.unshift({
-        id: nextId,
-        code: formattedCode,
-        name: newMember.value.name,
-        roll: 'N/A',
-        bloodGroup: newMember.value.bloodGroup,
-        phone: newMember.value.phone,
-        profession: newMember.value.profession || 'Alumnus',
-        organization: newMember.value.organization || 'Batch 12',
-        status: 'Active'
-    });
-
-    alert(`Member ${newMember.value.name} successfully activated with ID ${formattedCode}!`);
-    newMember.value = { name: '', phone: '', bloodGroup: 'B+', profession: '', organization: '' };
-    closeModal();
 };
 
-const handleExportCSV = () => {
-    alert('Exporting NS-12 Alumni Member Directory to CSV...');
+const loadPendingCount = async () => {
+    if (!auth.hasPermission('approve-members')) return;
+    try {
+        const { data } = await axios.get('/api/v1/members/pending');
+        pendingCount.value = data.total;
+    } catch {
+        pendingCount.value = 0;
+    }
 };
+
+watch([searchQuery, selectedBloodGroup, selectedBatchYear, selectedProfession, selectedStatus], () => {
+    page.value = 1;
+    clearTimeout(debounce);
+    debounce = setTimeout(loadMembers, 250);
+});
+watch(page, loadMembers);
+
+const createMember = async (close) => {
+    saving.value = true;
+    formError.value = '';
+    try {
+        const { data } = await axios.post('/api/v1/members', { ...form.value, batch_year: Number(form.value.batch_year), email: form.value.email || null, blood_group: form.value.blood_group || null });
+        message.value = `Member ${data.full_name} created with code ${data.member_code}.`;
+        form.value = emptyForm();
+        close();
+        await loadMembers();
+    } catch (requestError) {
+        formError.value = Object.values(requestError.response?.data?.errors || {})[0]?.[0] || requestError.response?.data?.message || 'Could not create member.';
+    } finally {
+        saving.value = false;
+    }
+};
+
+const exportMembers = async () => {
+    try {
+        const response = await axios.get('/api/v1/members/export', { responseType: 'blob' });
+        const url = URL.createObjectURL(response.data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ns12-members.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+    } catch {
+        error.value = 'Could not export members.';
+    }
+};
+
+onMounted(() => { loadMembers(); loadPendingCount(); });
 </script>

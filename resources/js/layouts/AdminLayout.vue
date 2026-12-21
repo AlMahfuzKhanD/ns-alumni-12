@@ -95,17 +95,18 @@
                             SA
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-semibold text-white truncate">Super Admin</p>
-                            <p class="text-[11px] text-slate-400 truncate">admin@nsalumni.org</p>
+                            <p class="text-xs font-semibold text-white truncate">{{ authStore.user?.name }}</p>
+                            <p class="text-[11px] text-slate-400 truncate">{{ authStore.user?.email || authStore.user?.phone }}</p>
                         </div>
                     </div>
-                    <router-link
-                        to="/auth/login"
+                    <button
+                        type="button"
+                        @click="handleLogout"
                         title="Logout"
                         class="p-1.5 rounded-lg text-slate-400 hover:text-danger hover:bg-slate-800 transition-colors"
                     >
                         <LogOut class="w-4 h-4" />
-                    </router-link>
+                    </button>
                 </div>
             </div>
         </aside>
@@ -156,8 +157,8 @@
                             NS
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-semibold text-text-main">Administrator</p>
-                            <p class="text-[10px] text-text-muted">Committee Lead</p>
+                            <p class="text-xs font-semibold text-text-main">{{ authStore.user?.name }}</p>
+                            <p class="text-[10px] text-text-muted">{{ authStore.roles[0] }}</p>
                         </div>
                     </div>
                 </div>
@@ -165,6 +166,9 @@
 
             <!-- Page Body Slot -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
+                <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    Member, committee, and chada changes are saved. Other accounting, project, notice, and dashboard figures and actions are still preview data.
+                </div>
                 <slot />
             </main>
         </div>
@@ -172,7 +176,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/authStore';
 import {
     LayoutDashboard,
     Users,
@@ -199,13 +205,24 @@ defineProps({
 
 const isSidebarOpen = ref(false);
 
-const navLinks = [
-    { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Members', path: '/admin/members', icon: Users, badge: '5 Pending', badgeColor: 'bg-amber-500/20 text-amber-400' },
-    { label: 'Committee', path: '/admin/committee', icon: Award },
-    { label: 'Monthly Chada', path: '/admin/chada', icon: CreditCard },
-    { label: 'Charity Projects', path: '/admin/projects', icon: HeartHandshake, badge: '2 Active', badgeColor: 'bg-emerald-500/20 text-emerald-400' },
-    { label: 'Accounting', path: '/admin/accounting', icon: Wallet },
-    { label: 'Notices & Jobs', path: '/admin/notices', icon: Bell }
-];
+const authStore = useAuthStore();
+const router = useRouter();
+const navLinks = computed(() => [
+    { label: 'Dashboard', path: authStore.hasPermission('view-admin-dashboard') ? '/admin/dashboard' : '/admin/treasurer', icon: LayoutDashboard, permission: authStore.hasPermission('view-admin-dashboard') ? 'view-admin-dashboard' : 'view-treasurer-dashboard' },
+    { label: 'Members', path: '/admin/members', icon: Users, permission: 'view-members' },
+    { label: 'Committee', path: '/admin/committee', icon: Award, permission: 'view-committee' },
+    { label: 'Monthly Chada', path: '/admin/chada', icon: CreditCard, permission: 'view-chada' },
+    { label: 'Charity Projects', path: '/admin/projects', icon: HeartHandshake, permission: 'view-projects' },
+    { label: 'Accounting', path: '/admin/accounting', icon: Wallet, permission: 'view-accounting' },
+    { label: 'Notices & Jobs', path: '/admin/notices', icon: Bell, permission: 'view-notices' }
+].filter(item => authStore.hasPermission(item.permission)));
+
+const handleLogout = async () => {
+    try {
+        await authStore.logout();
+        router.push('/auth/login');
+    } catch {
+        alert('Could not sign out. Please try again.');
+    }
+};
 </script>

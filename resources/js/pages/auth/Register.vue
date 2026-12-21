@@ -59,6 +59,8 @@
                     label="Email Address (Optional)"
                     placeholder="name@example.com"
                     type="email"
+                    help-text="Email is needed for password recovery; SMS reset is not available yet."
+                    :error="errors.email"
                 >
                     <template #prefix><Mail class="w-4 h-4 text-text-muted" /></template>
                 </BaseInput>
@@ -110,7 +112,6 @@
                     :options="['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']"
                     help-text="Vital for our rapid emergency blood donation network."
                     :error="errors.bloodGroup"
-                    required
                 />
 
                 <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200/60 text-xs text-amber-900 leading-relaxed">
@@ -190,6 +191,7 @@
                 >
                     Submit Membership Application
                 </BaseButton>
+                <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
             </div>
 
             <!-- Back to Login -->
@@ -213,11 +215,13 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { User, Phone, Mail } from 'lucide-vue-next';
+import axios from 'axios';
 
 const router = useRouter();
 
 const step = ref(1);
 const isLoading = ref(false);
+const formError = ref('');
 
 const form = ref({
     fullName: '',
@@ -255,8 +259,8 @@ const nextStep = () => {
             errors.value.phone = 'Mobile number is required';
             return;
         }
-        if (!form.value.password || form.value.password.length < 6) {
-            errors.value.password = 'Password must be at least 6 characters';
+        if (!form.value.password || form.value.password.length < 8) {
+            errors.value.password = 'Password must be at least 8 characters';
             return;
         }
         if (form.value.password !== form.value.passwordConfirmation) {
@@ -265,16 +269,13 @@ const nextStep = () => {
         }
         step.value = 2;
     } else if (step.value === 2) {
-        if (!form.value.bloodGroup) {
-            errors.value.bloodGroup = 'Please select your blood group';
-            return;
-        }
         step.value = 3;
     }
 };
 
-const handleRegister = () => {
+const handleRegister = async () => {
     errors.value = {};
+    formError.value = '';
 
     if (!form.value.agreedToCode) {
         errors.value.agreedToCode = 'You must accept the batch pledge to proceed.';
@@ -283,10 +284,29 @@ const handleRegister = () => {
 
     isLoading.value = true;
 
-    // Simulate registration submission
-    setTimeout(() => {
-        isLoading.value = false;
+    try {
+        await axios.get('/sanctum/csrf-cookie');
+        await axios.post('/api/v1/auth/register', {
+            full_name: form.value.fullName,
+            phone: form.value.phone,
+            email: form.value.email || null,
+            password: form.value.password,
+            password_confirmation: form.value.passwordConfirmation,
+            batch_year: Number(form.value.batchYear),
+            address: form.value.address,
+            blood_group: form.value.bloodGroup || null,
+            profession: form.value.profession || null,
+            organization: form.value.organization || null,
+        });
         router.push('/auth/pending-approval');
-    }, 900);
+    } catch (error) {
+        formError.value = error.response?.data?.message || 'Application failed. Please try again.';
+        const fieldMap = { full_name: 'fullName', batch_year: 'batchYear', password_confirmation: 'passwordConfirmation', blood_group: 'bloodGroup' };
+        for (const [field, messages] of Object.entries(error.response?.data?.errors || {})) {
+            errors.value[fieldMap[field] || field] = messages[0];
+        }
+    } finally {
+        isLoading.value = false;
+    }
 };
 </script>

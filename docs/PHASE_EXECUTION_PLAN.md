@@ -5,8 +5,12 @@
 
 ## 📌 How to Use This Plan
 
+For the verified implementation status, see [PROGRESS.md](PROGRESS.md). A checked UI task in this plan means its prototype screen exists; it does not mean the backend flow is live.
+
+Workflow: code the remaining phases first. Afterward, the owner manually tests phases one by one, reports issues for fixes, and declares each phase complete. An automated check or coded milestone alone does not mark a phase complete.
+
 Whenever you want to build a step, simply prompt:
-> **"Read docs/PHASE_EXECUTION_PLAN.md, implement Phase X.X, and give me a completion summary."**
+> **"Read docs/PHASE_EXECUTION_PLAN.md, implement Phase X.X, and give me an implementation summary."**
 
 Each phase is self-contained, testable, and strictly compliant with all 22 specification documents in `docs/`.
 
@@ -18,7 +22,7 @@ Upon receiving the command for any phase, the agent will:
 1. **Consult Related Docs**: Review the exact specifications for that phase.
 2. **Implement Files**: Create or modify the necessary views, components, routes, or backend files.
 3. **Verify Build**: Test syntax, dependencies, and build commands (e.g. `npm run build`) to ensure zero errors.
-4. **Deliver Completion Summary**:
+4. **Deliver Implementation Summary**:
    - Scope achieved
    - List of created / updated files
    - How to preview or verify in the browser
@@ -136,7 +140,7 @@ Upon receiving the command for any phase, the agent will:
     - `ChadaDueList.vue` (Monthly dues table, due vs paid tracker, defaulters filter)
     - `CollectPaymentModal.vue` / Integrated modal (Member picker, month selector, amount, payment method [Cash, bKash, Nagad, Bank])
     - `ChadaReceiptModal.vue` / Integrated receipt modal (Print-ready PDF-style receipt with serial number and association stamp)
-* **Verification**: Interactive member approval modal, member search/filter, and payment collection flow with receipt modal. [COMPLETED]
+* **Verification**: Interactive member approval modal, member search/filter, and payment collection flow with receipt modal. [UI CODED; MANUAL TEST PENDING]
 
 ---
 
@@ -154,7 +158,7 @@ Upon receiving the command for any phase, the agent will:
   - [x] **Notices & Job Board Management** (`resources/js/pages/admin/notices/`):
     - `NoticeManager.vue` (Create notice, set visibility [Public, Members, Committee], set expiration date)
     - `JobCircularManager.vue` (Post job circular with company details, deadline, and application URL)
-* **Verification**: Complete admin control over campaigns, accounting ledger entries, and announcement publishing. [COMPLETED]
+* **Verification**: Admin UI for campaigns, accounting ledger entries, and announcement publishing exists. [UI CODED; MANUAL TEST PENDING]
 
 ---
 
@@ -166,28 +170,28 @@ Upon receiving the command for any phase, the agent will:
 * **Primary Reference Docs**: [`03_database_design.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/03_database_design.md)
 * **Objective**: Generate clean migrations with strict foreign keys, indexes, and soft deletes.
 * **Key Tables**: `users`, `members`, `member_documents`, `committees`, `committee_members`, `monthly_chadas`, `chada_payments`, `charity_projects`, `donations`, `help_requests`, `financial_transactions`, `notices`, `media_files`.
-* **Verification**: `php artisan migrate` executes cleanly without errors. [COMPLETED]
+* **Verification**: `php artisan migrate` executes cleanly without errors. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 
 ### 🔑 Phase 2.2: Authentication, Sanctum & RBAC Seeding
 * **Primary Reference Docs**: [`04_permission_access_control.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/04_permission_access_control.md), [`05_authentication_flow.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/05_authentication_flow.md)
 * **Objective**: Configure Laravel Sanctum, seed Spatie roles & permissions, and build auth controllers.
-* **Verification**: Initial SuperAdmin seed exists; auth routes return correct Sanctum tokens/sessions.
+* **Verification**: Roles and permissions seed idempotently; an initial Super Admin can be seeded with explicit local credentials; auth routes use Sanctum sessions. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 
 ### 🧑‍💼 Phase 2.3: Member & Committee Management APIs
 * **Primary Reference Docs**: [`06_member_management.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/06_member_management.md), [`07_committee_management.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/07_committee_management.md), [`14_api_structure.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/14_api_structure.md)
 * **Objective**: Member registration, approval workflow, unique code generation (`NS12-XXXX`), and committee tenure assignments.
-* **Verification**: Feature tests confirm member approval updates status and sends expected API payloads.
+* **Verification**: Feature tests cover approval, rejection, member profile and status changes, committee roles and public privacy. Member and committee management screens use live APIs. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 
 ### 💵 Phase 2.4: Monthly Chada & Payment Collection APIs
 * **Primary Reference Docs**: [`08_chada_management.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/08_chada_management.md), [`14_api_structure.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/14_api_structure.md)
 * **Objective**: Automated monthly dues generation command and `CollectChadaPaymentAction` wrapped in `DB::transaction()`.
-* **Verification**: Collecting a payment automatically creates an income entry in `financial_transactions`.
+* **Verification**: Due generation is repeatable; partial and final payments create matching income entries and receipts, with permission checks and private proof access. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 

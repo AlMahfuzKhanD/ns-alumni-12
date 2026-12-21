@@ -26,13 +26,8 @@
         </div>
 
         <form v-else @submit.prevent="handleReset" class="space-y-4">
-            <BaseInput
-                v-model="token"
-                label="Verification / Reset Code"
-                placeholder="6-digit code sent to your phone"
-                :error="errors.token"
-                required
-            />
+            <p class="text-sm text-text-muted">Resetting the password for {{ email || 'your account' }}.</p>
+            <p v-if="errors.token" role="alert" class="text-sm text-danger">{{ errors.token }}</p>
 
             <BaseInput
                 v-model="password"
@@ -62,6 +57,7 @@
                 >
                     Update Password
                 </BaseButton>
+                <p v-if="formError" role="alert" class="mt-3 text-sm text-danger">{{ formError }}</p>
             </div>
 
             <div class="text-center pt-2">
@@ -78,16 +74,21 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useRoute } from 'vue-router';
+import axios from 'axios';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { CheckCircle2 } from 'lucide-vue-next';
 
-const token = ref('');
+const route = useRoute();
+const token = ref(String(route.query.token || ''));
+const email = ref(String(route.query.email || ''));
 const password = ref('');
 const passwordConfirmation = ref('');
 const isLoading = ref(false);
 const success = ref(false);
+const formError = ref('');
 
 const errors = ref({
     token: '',
@@ -95,15 +96,16 @@ const errors = ref({
     passwordConfirmation: ''
 });
 
-const handleReset = () => {
+const handleReset = async () => {
     errors.value = { token: '', password: '', passwordConfirmation: '' };
+    formError.value = '';
 
     if (!token.value) {
-        errors.value.token = 'Reset code is required';
+        errors.value.token = 'Open the reset link from your email.';
         return;
     }
-    if (!password.value || password.value.length < 6) {
-        errors.value.password = 'Password must be at least 6 characters';
+    if (!password.value || password.value.length < 8) {
+        errors.value.password = 'Password must be at least 8 characters';
         return;
     }
     if (password.value !== passwordConfirmation.value) {
@@ -112,9 +114,20 @@ const handleReset = () => {
     }
 
     isLoading.value = true;
-    setTimeout(() => {
-        isLoading.value = false;
+    try {
+        await axios.get('/sanctum/csrf-cookie');
+        await axios.post('/api/v1/auth/reset-password', {
+            email: email.value,
+            token: token.value,
+            password: password.value,
+            password_confirmation: passwordConfirmation.value,
+        });
         success.value = true;
-    }, 700);
+    } catch (error) {
+        formError.value = error.response?.data?.message || 'Password reset failed.';
+        errors.value.password = error.response?.data?.errors?.password?.[0] || '';
+    } finally {
+        isLoading.value = false;
+    }
 };
 </script>

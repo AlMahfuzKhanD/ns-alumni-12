@@ -4,38 +4,6 @@
         subtitle="Cash balances, monthly subscription collection, and transparent accounting."
     >
         <div class="space-y-8">
-            <!-- Role Switcher Pill Bar -->
-            <div class="p-3 bg-white rounded-2xl border border-border-main flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <div class="flex items-center space-x-2 text-xs">
-                    <span class="font-bold text-text-main flex items-center">
-                        <Wallet class="w-4 h-4 mr-1 text-secondary" />
-                        Dashboard Role Switcher:
-                    </span>
-                    <span class="text-text-muted hidden sm:inline">(Currently viewing as Association Treasurer)</span>
-                </div>
-
-                <div class="flex items-center space-x-2">
-                    <router-link
-                        to="/admin/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Super Admin View
-                    </router-link>
-                    <router-link
-                        to="/admin/treasurer"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white shadow-xs"
-                    >
-                        Treasurer View
-                    </router-link>
-                    <router-link
-                        to="/member/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Member View
-                    </router-link>
-                </div>
-            </div>
-
             <!-- Financial Status Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <StatsCard

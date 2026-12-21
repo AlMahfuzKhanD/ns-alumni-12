@@ -4,38 +4,6 @@
         subtitle="Executive management, member approvals, and operational health."
     >
         <div class="space-y-8">
-            <!-- Role Switcher Quick Pill Bar (For easy testing) -->
-            <div class="p-3 bg-white rounded-2xl border border-border-main flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <div class="flex items-center space-x-2 text-xs">
-                    <span class="font-bold text-text-main flex items-center">
-                        <Users class="w-4 h-4 mr-1 text-primary" />
-                        Dashboard Role Switcher:
-                    </span>
-                    <span class="text-text-muted hidden sm:inline">(Quickly preview different role perspectives)</span>
-                </div>
-
-                <div class="flex items-center space-x-2">
-                    <router-link
-                        to="/admin/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-white shadow-xs"
-                    >
-                        Super Admin View
-                    </router-link>
-                    <router-link
-                        to="/admin/treasurer"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Treasurer View
-                    </router-link>
-                    <router-link
-                        to="/member/dashboard"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-text-main transition-colors"
-                    >
-                        Member View
-                    </router-link>
-                </div>
-            </div>
-
             <!-- Top 4 Metrics Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <StatsCard

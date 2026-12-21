@@ -1,7 +1,7 @@
 <template>
     <AuthLayout
         title="Reset your password"
-        subtitle="Enter your registered mobile number or email address to receive password recovery instructions."
+        subtitle="Enter your registered email address to receive a password reset link."
     >
         <div v-if="submitted" class="text-center space-y-4">
             <div class="w-12 h-12 rounded-full bg-emerald-50 text-secondary border border-emerald-200 mx-auto flex items-center justify-center">
@@ -13,16 +13,8 @@
             </h3>
 
             <p class="text-xs text-text-muted leading-relaxed">
-                If an account exists for <strong class="text-text-main">{{ identifier }}</strong>, instructions have been sent via SMS / email.
+                If an account exists for <strong class="text-text-main">{{ identifier }}</strong>, a reset link has been sent by email.
             </p>
-
-            <div class="pt-4">
-                <router-link to="/auth/reset-password">
-                    <BaseButton variant="primary" fullWidth size="md">
-                        Enter Reset Code &rarr;
-                    </BaseButton>
-                </router-link>
-            </div>
 
             <div class="pt-2">
                 <button
@@ -30,7 +22,7 @@
                     @click="submitted = false"
                     class="text-xs font-semibold text-text-muted hover:text-text-main"
                 >
-                    Try another phone number or email
+                    Try another email
                 </button>
             </div>
         </div>
@@ -38,8 +30,9 @@
         <form v-else @submit.prevent="handleSubmit" class="space-y-5">
             <BaseInput
                 v-model="identifier"
-                label="Registered Mobile or Email"
-                placeholder="017XXXXXXXX or name@example.com"
+                label="Registered Email"
+                type="email"
+                placeholder="name@example.com"
                 :error="error"
                 required
             />
@@ -72,23 +65,29 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { CheckCircle2 } from 'lucide-vue-next';
+import axios from 'axios';
 
 const identifier = ref('');
 const error = ref('');
 const isLoading = ref(false);
 const submitted = ref(false);
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
     error.value = '';
     if (!identifier.value) {
-        error.value = 'Please provide your registered phone or email';
+        error.value = 'Please provide your registered email';
         return;
     }
 
     isLoading.value = true;
-    setTimeout(() => {
-        isLoading.value = false;
+    try {
+        await axios.get('/sanctum/csrf-cookie');
+        await axios.post('/api/v1/auth/forgot-password', { email: identifier.value });
         submitted.value = true;
-    }, 700);
+    } catch (requestError) {
+        error.value = requestError.response?.data?.errors?.email?.[0] || 'Could not send recovery instructions.';
+    } finally {
+        isLoading.value = false;
+    }
 };
 </script>

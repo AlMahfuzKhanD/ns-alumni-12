@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia';
+import axios from 'axios';
 
 export const useAuthStore = defineStore('auth', {
     state: () => ({
         user: null,
-        token: null,
         roles: [],
         permissions: [],
         isLoading: false,
@@ -16,22 +16,41 @@ export const useAuthStore = defineStore('auth', {
         isMember: (state) => state.roles.includes('Member'),
     },
     actions: {
-        setUser(user, roles = [], permissions = []) {
-            this.user = user;
-            this.roles = roles;
-            this.permissions = permissions;
+        setUser(payload) {
+            this.user = payload.user;
+            this.roles = payload.roles;
+            this.permissions = payload.permissions;
+        },
+        clearUser() {
+            this.user = null;
+            this.roles = [];
+            this.permissions = [];
+        },
+        async login(credentials) {
+            await axios.get('/sanctum/csrf-cookie');
+            const { data } = await axios.post('/api/v1/auth/login', credentials);
+            this.setUser(data);
+            return data;
+        },
+        async fetchUser() {
+            try {
+                const { data } = await axios.get('/api/v1/auth/profile');
+                this.setUser(data);
+                return data;
+            } catch (error) {
+                this.clearUser();
+                throw error;
+            }
         },
         hasRole(roleName) {
             return this.roles.includes(roleName);
         },
         hasPermission(permissionName) {
-            return this.permissions.includes(permissionName) || this.roles.includes('Super Admin');
+            return this.permissions.includes(permissionName);
         },
-        logout() {
-            this.user = null;
-            this.token = null;
-            this.roles = [];
-            this.permissions = [];
+        async logout() {
+            await axios.post('/api/v1/auth/logout');
+            this.clearUser();
         }
     }
 });
