@@ -191,7 +191,7 @@ Upon receiving the command for any phase, the agent will:
 ### 💵 Phase 2.4: Monthly Chada & Payment Collection APIs
 * **Primary Reference Docs**: [`08_chada_management.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/08_chada_management.md), [`14_api_structure.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/14_api_structure.md)
 * **Objective**: Automated monthly dues generation command and `CollectChadaPaymentAction` wrapped in `DB::transaction()`.
-* **Verification**: Collecting a payment automatically creates an income entry in `financial_transactions`.
+* **Verification**: Due generation is repeatable; partial and final payments create matching income entries and receipts, with permission checks and private proof access. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 

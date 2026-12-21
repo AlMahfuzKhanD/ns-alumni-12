@@ -36,4 +36,6 @@ When moving to another PC, clone the branch with your latest work, run the local
 
 ## Current status
 
-The frontend is a UI prototype with sample finance, project, notice, and dashboard data. Phases 2.1–2.3 provide the schema, session authentication, and live member and committee workflows. Remaining business APIs and frontend integration are tracked in [project progress](docs/PROGRESS.md) and [the execution plan](docs/PHASE_EXECUTION_PLAN.md). The owner will manually test and accept each phase after the coding phases are finished.
+The frontend is a UI prototype with sample accounting, project, notice, and dashboard data. Phases 2.1–2.4 provide the schema, session authentication, member and committee workflows, and live monthly chada collection. Remaining business APIs and frontend integration are tracked in [project progress](docs/PROGRESS.md) and [the execution plan](docs/PHASE_EXECUTION_PLAN.md). The owner will manually test and accept each phase after the coding phases are finished.
+
+For monthly chada, a Treasurer or Super Admin sets the yearly rate and generates dues from the Chada screen. The `chada:generate` command is scheduled for the first day of each month at 00:05 in `APP_TIMEZONE` (default `Asia/Dhaka`). A production cron must run `php artisan schedule:run` every minute for that schedule to execute. Re-running the command or pressing Generate dues safely skips existing rows. The optional `late_fee` setting is stored but is not applied automatically until a late-fee policy is defined.

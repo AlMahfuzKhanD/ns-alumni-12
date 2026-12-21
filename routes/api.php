@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ChadaController;
+use App\Http\Controllers\Api\ChadaPaymentController;
 use App\Http\Controllers\Api\CommitteeController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PasswordController;
@@ -22,6 +24,15 @@ Route::prefix('v1/auth')->group(function () {
 Route::get('v1/public/committees', [CommitteeController::class, 'publicIndex']);
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('chadas', [ChadaController::class, 'index'])->middleware('can:view-chada');
+    Route::get('chada-settings', [ChadaController::class, 'settings'])->middleware('can:view-chada');
+    Route::put('chada-settings', [ChadaController::class, 'saveSetting'])->middleware('can:create-chada');
+    Route::post('chadas/generate', [ChadaController::class, 'generate'])->middleware('can:create-chada');
+    Route::get('chada-payments', [ChadaPaymentController::class, 'index'])->middleware('can:view-chada');
+    Route::post('chada-payments', [ChadaPaymentController::class, 'store'])->middleware('can:collect-chada');
+    Route::get('chada-payments/{payment}', [ChadaPaymentController::class, 'show'])->middleware('can:view-chada');
+    Route::get('chada-payments/{payment}/proof', [ChadaPaymentController::class, 'proof'])->middleware('can:view-chada');
+    Route::get('chada-reports', [ChadaController::class, 'report'])->middleware('can:view-chada');
     Route::get('members', [MemberController::class, 'index'])->middleware('can:view-members');
     Route::get('members/search', [MemberController::class, 'index'])->middleware('can:view-members');
     Route::get('members/pending', [MemberController::class, 'pending'])->middleware('can:approve-members');
