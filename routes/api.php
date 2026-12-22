@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\CommitteeController;
 use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\HelpRequestController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectExpenseController;
@@ -29,12 +31,26 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 Route::get('v1/public/committees', [CommitteeController::class, 'publicIndex']);
+Route::get('v1/public/notices', [NoticeController::class, 'publicIndex']);
+Route::get('v1/public/notices/{slug}', [NoticeController::class, 'publicShow']);
+Route::get('v1/public/media', [MediaController::class, 'publicIndex']);
+Route::get('v1/public/media/{media}', [MediaController::class, 'publicShow']);
 Route::get('v1/public/projects', [ProjectController::class, 'publicIndex']);
 Route::get('v1/public/projects/{slug}', [ProjectController::class, 'publicShow']);
 Route::post('v1/public/projects/{slug}/donations', [DonationController::class, 'store'])->middleware('throttle:5,1');
 Route::post('v1/public/help-requests', [HelpRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('notices', [NoticeController::class, 'index'])->middleware('can:view-notices');
+    Route::post('notices', [NoticeController::class, 'store'])->middleware('can:create-notices');
+    Route::get('notices/{notice}', [NoticeController::class, 'show'])->middleware('can:view-notices');
+    Route::put('notices/{notice}', [NoticeController::class, 'update'])->middleware('can:view-notices');
+    Route::post('notices/{notice}/publish', [NoticeController::class, 'publish'])->middleware('can:publish-notices');
+    Route::post('notices/{notice}/archive', [NoticeController::class, 'archive'])->middleware('can:delete-notices');
+    Route::get('media', [MediaController::class, 'index']);
+    Route::post('media', [MediaController::class, 'upload']);
+    Route::get('media/{media}', [MediaController::class, 'show']);
+    Route::delete('media/{media}', [MediaController::class, 'destroy']);
     Route::get('transactions', [AccountingController::class, 'index'])->middleware('can:view-accounting');
     Route::get('transactions/{transaction}', [AccountingController::class, 'show'])->middleware('can:view-accounting');
     Route::post('transactions/{transaction}/corrections', [AccountingController::class, 'requestCorrection'])->middleware('can:edit-transactions');

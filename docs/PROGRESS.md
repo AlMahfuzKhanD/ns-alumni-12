@@ -4,7 +4,7 @@ Last reviewed: 2026-12-22 (Asia/Dhaka)
 
 ## Current position
 
-The frontend screens for Phases 1.0–1.6 exist as a navigable Vue prototype. Phases 2.1–2.6 are coded and pass automated checks on local SQLite. Authentication, member and committee management, monthly chada, charity workflows, and the central accounting ledger and reports use the backend. Notice, job, and dashboard business data remain samples. The owner has not manually accepted any phase.
+The frontend screens for Phases 1.0–1.6 exist as a navigable Vue prototype. Phases 2.1–2.7 are coded and pass automated checks on local SQLite. Authentication, member and committee management, monthly chada, charity workflows, and the central accounting ledger and reports use the backend. Notice and job management and the public notice page use live APIs; dashboard business data and homepage notice cards remain samples. The owner has not manually accepted any phase.
 
 The target discussed for coding the remaining phases is Friday, 2026-12-25. This is a target, not a verified delivery forecast. After coding, the owner will manually test phases one by one; issues found will be fixed before the owner declares each phase complete.
 
@@ -27,12 +27,14 @@ Status rule: **coded** means implementation and automated checks are ready for m
 | 2.4 Chada and payment APIs | Coded; manual test pending | Yearly rate settings, idempotent due generation command and scheduler, partial/full collection, linked income ledger entries, private proof, printable receipts, and live chada screen. |
 | 2.5 Projects, donations, help requests | Coded; manual test pending | Project submission/approval/completion, pending donation verification, linked income and expense entries, private payment proofs, help-request review, and connected management/public screens. |
 | 2.6 Accounting APIs | Coded; manual test pending | General income/expense entries, categories, posted-ledger summaries, report breakdowns and CSV, controlled adjustments/refunds, private proofs, and audit views. |
-| 2.7 Notices, jobs, and media APIs | Not started | Publishing and protected uploads. |
-| 3.1 Frontend API integration | Partial | Auth, member, committee, chada, project, donation, help-request, and accounting screens are connected; notices, jobs, dashboards, and other public content still use samples. |
+| 2.7 Notices, jobs, and media APIs | Coded; manual test pending | Draft/review/publish, schedule/expiry/archive, visibility, job/event fields, media upload and guarded access, live notice/job screens. |
+| 3.1 Frontend API integration | Partial | Auth, member, committee, chada, project, donation, help-request, and accounting screens are connected; dashboards, homepage cards, and other public content still use samples. |
 | 3.2 QA and permissions audit | Not started | End-to-end, financial, authorization, and responsive checks. |
 | 3.3 Deployment preparation | Not started | Production configuration, workers, scheduler, backups, and release checks. |
 
 ## Latest verification
+
+- Phase 2.7: the notice/media migration ran on local SQLite; `php artisan test` passed 35 tests and 334 assertions; `npm run build`, Pint, and `git diff --check` passed. Tests cover draft permissions, scheduled and expired visibility, member and committee audiences, banners, attachments, medical documents, member documents, profile images, and upload MIME limits.
 
 - `php artisan migrate:status`: all migrations, including Phase 2.6 accounting review fields, ran on local SQLite. `php artisan db:seed` refreshed local role permissions.
 - `php artisan test`: 28 tests passed, 279 assertions. Coverage includes manual income and expense, report sums, private proofs, pending/approved/rejected corrections, chada refunds, project corrections, and prior phase workflows.
@@ -70,18 +72,25 @@ Status rule: **coded** means implementation and automated checks are ready for m
 3. Refund part of a chada payment and verify the due reopens. Correct a project donation or expense and compare the project summary with the project ledger report.
 4. Filter reports by date, category, project, and method; export CSV and print/save the statement as PDF. Confirm ordinary members cannot open accounting or proofs.
 
-## Next coding milestone: Phase 2.7
+## Phase 2.7 handoff for owner testing
 
-Build notices, jobs, media publishing, and protected uploads. Phase 2.6 remains awaiting the owner’s later manual test and acceptance.
+1. Create a notice as a Committee Member. Confirm it remains a draft, then have an Admin publish it now or schedule a future time. Confirm public, member, and committee visibility separately.
+2. Create a job circular with company, deadline, location, and external apply link; create an event with its date. Check both appear only for their intended audience.
+3. Upload a banner and an attachment to a draft. Confirm neither opens publicly before publication, both open after public publication, and both stop opening after expiry or archive.
+4. Upload a member document and project medical document. Confirm the owner or authorized staff can open the member document, only authorized staff can open the medical document, and no direct public URL exposes either. Check wrong file types and oversize uploads are rejected.
+
+## Next coding milestone: Phase 3.1
+
+Connect remaining dashboard and public homepage samples to live data, and exercise complete cross-module user journeys. Phase 2.7 remains awaiting the owner’s later manual test and acceptance.
 
 ## Continue on another PC
 
-The coding milestones are committed locally on branch `home_pc` through Phase 2.6. This branch has **not been pushed to GitHub**: the attempted push was blocked by automatic approval review, which required explicit authorization to export the repository to the configured remote. A fresh GitHub clone cannot retrieve these milestones until that push is approved and succeeds.
+The coding milestones are committed locally on branch `home_pc` through Phase 2.7. This branch has **not been pushed to GitHub**: the attempted push was blocked by automatic approval review, which required explicit authorization to export the repository to the configured remote. A fresh GitHub clone cannot retrieve these milestones until that push is approved and succeeds.
 
 1. After the branch is available on GitHub, clone this repository and check out `home_pc`. Read this file and [PHASE_EXECUTION_PLAN.md](PHASE_EXECUTION_PLAN.md) before starting work.
 2. Follow the [README local setup](../README.md): install Composer and npm packages, create a local `.env` from `.env.example`, generate an app key, create the database, migrate, and seed roles. Supply your own initial Super Admin credentials in `.env` before seeding.
-3. Run `php artisan test` and `npm run build` to verify the new machine. Start with Phase 2.7; keep the owner’s manual acceptance status separate from coding status.
+3. Run `php artisan test` and `npm run build` to verify the new machine. Start with Phase 3.1; keep the owner’s manual acceptance status separate from coding status.
 
 Git carries source code, migrations, tests, and these docs. The ignored `.env`, local SQLite database, `vendor`, and `node_modules` do not move with a clone. If existing local records are needed on the new PC, transfer a database backup separately and securely; migrations create an empty schema, not those records.
 
-Notices, jobs, dashboard figures, and the homepage project spotlight remain demonstration content. Chada and donation receipts and accounting statements use browser print/save as PDF. Help-request approval is a review decision, not a payout; any disbursement must be recorded as an expense. Approved accounting corrections retain original receipts and entries and add a separate signed ledger record. The optional chada late-fee setting is stored but not applied automatically until a policy is defined. Password recovery is email-only; members registering without email need an administrator-assisted reset until an SMS or verified-email update flow exists. Phase 2.3 does not send approval or rejection messages automatically.
+Dashboard figures and some homepage cards remain demonstration content. Notice and job manager screens and the public notice page use live data. Chada and donation receipts and accounting statements use browser print/save as PDF. Help-request approval is a review decision, not a payout; any disbursement must be recorded as an expense. Approved accounting corrections retain original receipts and entries and add a separate signed ledger record. The optional chada late-fee setting is stored but not applied automatically until a policy is defined. Password recovery is email-only; members registering without email need an administrator-assisted reset until an SMS or verified-email update flow exists. Phase 2.3 does not send approval or rejection messages automatically.
