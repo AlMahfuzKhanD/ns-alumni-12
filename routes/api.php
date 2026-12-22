@@ -4,8 +4,12 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChadaController;
 use App\Http\Controllers\Api\ChadaPaymentController;
 use App\Http\Controllers\Api\CommitteeController;
+use App\Http\Controllers\Api\DonationController;
+use App\Http\Controllers\Api\HelpRequestController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PasswordController;
+use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectExpenseController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->group(function () {
@@ -22,8 +26,32 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 Route::get('v1/public/committees', [CommitteeController::class, 'publicIndex']);
+Route::get('v1/public/projects', [ProjectController::class, 'publicIndex']);
+Route::get('v1/public/projects/{slug}', [ProjectController::class, 'publicShow']);
+Route::post('v1/public/projects/{slug}/donations', [DonationController::class, 'store'])->middleware('throttle:5,1');
+Route::post('v1/public/help-requests', [HelpRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('can:view-projects');
+    Route::post('projects', [ProjectController::class, 'store'])->middleware('can:create-projects');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->middleware('can:view-projects');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->middleware('can:edit-projects');
+    Route::post('projects/{project}/submit', [ProjectController::class, 'submit'])->middleware('can:create-projects');
+    Route::post('projects/{project}/approve', [ProjectController::class, 'approve'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/reject', [ProjectController::class, 'reject'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/complete', [ProjectController::class, 'complete'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/cancel', [ProjectController::class, 'cancel'])->middleware('can:approve-projects');
+    Route::delete('projects/{project}', [ProjectController::class, 'archive'])->middleware('can:delete-projects');
+    Route::post('projects/{project}/expenses', [ProjectExpenseController::class, 'store'])->middleware('can:create-expense');
+    Route::get('project-expenses/{expense}/proof', [ProjectExpenseController::class, 'proof'])->middleware('can:view-accounting');
+    Route::get('donations', [DonationController::class, 'index'])->middleware('can:view-projects');
+    Route::get('donations/{donation}', [DonationController::class, 'show'])->middleware('can:view-projects');
+    Route::post('donations/{donation}/verify', [DonationController::class, 'verify'])->middleware('can:manage-donations');
+    Route::post('donations/{donation}/reject', [DonationController::class, 'reject'])->middleware('can:manage-donations');
+    Route::get('donations/{donation}/proof', [DonationController::class, 'proof'])->middleware('can:view-projects');
+    Route::get('my-help-requests', [HelpRequestController::class, 'mine']);
+    Route::get('help-requests', [HelpRequestController::class, 'index'])->middleware('can:view-help-requests');
+    Route::patch('help-requests/{help}', [HelpRequestController::class, 'review'])->middleware('can:manage-help-requests');
     Route::get('chadas', [ChadaController::class, 'index'])->middleware('can:view-chada');
     Route::get('chada-settings', [ChadaController::class, 'settings'])->middleware('can:view-chada');
     Route::put('chada-settings', [ChadaController::class, 'saveSetting'])->middleware('can:create-chada');

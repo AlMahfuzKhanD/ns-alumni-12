@@ -28,6 +28,12 @@ const routes = [
         meta: { title: 'Project Details & Transparency - NS-12' }
     },
     {
+        path: '/help-request',
+        name: 'help-request',
+        component: () => import('@/pages/public/SubmitHelpRequest.vue'),
+        meta: { title: 'Request Support - NS-12' }
+    },
+    {
         path: '/committee',
         name: 'committee',
         component: () => import('@/pages/public/Committee.vue'),
@@ -144,6 +150,12 @@ const routes = [
         meta: { title: 'Donation Verification & Ledger - NS-12' }
     },
     {
+        path: '/admin/help-requests',
+        name: 'admin-help-requests',
+        component: () => import('@/pages/admin/projects/HelpRequests.vue'),
+        meta: { title: 'Help Requests - NS-12' }
+    },
+    {
         path: '/admin/accounting',
         name: 'admin-accounting',
         component: () => import('@/pages/admin/accounting/TransactionLedger.vue'),
@@ -194,6 +206,7 @@ const protectedPermissions = {
     'admin-chada': 'view-chada',
     'admin-projects': 'view-projects',
     'admin-donations': 'view-donations',
+    'admin-help-requests': 'view-help-requests',
     'admin-accounting': 'view-accounting',
     'admin-accounting-reports': 'view-financial-report',
     'admin-notices': 'view-notices',

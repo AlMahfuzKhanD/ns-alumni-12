@@ -167,7 +167,7 @@
             <!-- Page Body Slot -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
                 <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    Member, committee, and chada changes are saved. Other accounting, project, notice, and dashboard figures and actions are still preview data.
+                    Member, committee, chada, and project changes are saved. General accounting, notices, jobs, and dashboard figures and actions are still preview data.
                 </div>
                 <slot />
             </main>
@@ -213,6 +213,7 @@ const navLinks = computed(() => [
     { label: 'Committee', path: '/admin/committee', icon: Award, permission: 'view-committee' },
     { label: 'Monthly Chada', path: '/admin/chada', icon: CreditCard, permission: 'view-chada' },
     { label: 'Charity Projects', path: '/admin/projects', icon: HeartHandshake, permission: 'view-projects' },
+    { label: 'Help Requests', path: '/admin/help-requests', icon: HeartHandshake, permission: 'view-help-requests' },
     { label: 'Accounting', path: '/admin/accounting', icon: Wallet, permission: 'view-accounting' },
     { label: 'Notices & Jobs', path: '/admin/notices', icon: Bell, permission: 'view-notices' }
 ].filter(item => authStore.hasPermission(item.permission)));

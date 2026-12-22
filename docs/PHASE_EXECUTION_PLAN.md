@@ -198,7 +198,7 @@ Upon receiving the command for any phase, the agent will:
 ### 🎁 Phase 2.5: Charity Projects, Donations & Help Requests APIs
 * **Primary Reference Docs**: [`09_charity_project_management.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/09_charity_project_management.md), [`10_accounting_system.md`](file:///e:/Aman/Laravel/ns-alumni-12/docs/10_accounting_system.md)
 * **Objective**: Campaign lifecycle management, donation collection, project expenses, and help request pipelines.
-* **Verification**: Donations update collected amounts and create corresponding financial ledger entries.
+* **Verification**: Project approval controls public visibility; only verified donations raise project totals and create income entries; project expenses create expense entries within verified funds; help requests have a review pipeline. [CODED ON SQLITE; MANUAL TEST PENDING]
 
 ---
 
