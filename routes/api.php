@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AccountCategoryController;
+use App\Http\Controllers\Api\AccountingController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChadaController;
 use App\Http\Controllers\Api\ChadaPaymentController;
 use App\Http\Controllers\Api\CommitteeController;
 use App\Http\Controllers\Api\DonationController;
+use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\HelpRequestController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PasswordController;
@@ -32,6 +35,19 @@ Route::post('v1/public/projects/{slug}/donations', [DonationController::class, '
 Route::post('v1/public/help-requests', [HelpRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('transactions', [AccountingController::class, 'index'])->middleware('can:view-accounting');
+    Route::get('transactions/{transaction}', [AccountingController::class, 'show'])->middleware('can:view-accounting');
+    Route::post('transactions/{transaction}/corrections', [AccountingController::class, 'requestCorrection'])->middleware('can:edit-transactions');
+    Route::patch('transactions/{transaction}/review', [AccountingController::class, 'reviewCorrection'])->middleware('can:approve-adjustments');
+    Route::get('transactions/{transaction}/proof', [AccountingController::class, 'proof'])->middleware('can:view-accounting');
+    Route::post('income', [AccountingController::class, 'storeIncome'])->middleware('can:create-income');
+    Route::post('expenses', [AccountingController::class, 'storeExpense'])->middleware('can:create-expense');
+    Route::get('financial-reports', [FinancialReportController::class, 'show'])->middleware('can:view-financial-report');
+    Route::get('financial-reports/export', [FinancialReportController::class, 'export'])->middleware('can:export-financial-report');
+    Route::get('account-categories', [AccountCategoryController::class, 'index'])->middleware('can:view-accounting');
+    Route::post('account-categories', [AccountCategoryController::class, 'store'])->middleware('can:manage-account-categories');
+    Route::patch('account-categories/{category}', [AccountCategoryController::class, 'update'])->middleware('can:manage-account-categories');
+    Route::get('accounting/audit', [AccountingController::class, 'audit'])->middleware('can:view-audit-logs');
     Route::get('projects', [ProjectController::class, 'index'])->middleware('can:view-projects');
     Route::post('projects', [ProjectController::class, 'store'])->middleware('can:create-projects');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->middleware('can:view-projects');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CharityProject;
+use App\Models\FinancialTransaction;
 use App\Support\RecordActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,13 @@ class ProjectController extends Controller
         $project = CharityProject::where('slug', $slug)->firstOrFail();
         abort_unless($project->visibility === 'public' && in_array($project->project_status, ['running', 'completed']), 404);
 
-        return response()->json($project->loadCount('verifiedDonations')->load(['expenses' => fn ($query) => $query->select('id', 'project_id', 'amount', 'expense_date', 'description')]));
+        $data = $project->loadCount('verifiedDonations')->load(['expenses' => fn ($query) => $query->select('id', 'project_id', 'amount', 'expense_date', 'description')])->toArray();
+        $data['ledger_corrections'] = FinancialTransaction::where('project_id', $project->id)
+            ->where('status', 'posted')->whereIn('transaction_type', ['adjustment', 'refund'])
+            ->select('id', 'transaction_type', 'amount', 'direction', 'transaction_date')
+            ->orderByDesc('id')->get();
+
+        return response()->json($data);
     }
 
     public function store(Request $request): JsonResponse

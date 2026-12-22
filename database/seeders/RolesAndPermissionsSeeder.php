@@ -21,6 +21,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'donations' => ['view-donations', 'manage-donations'],
             'help' => ['view-help-requests', 'manage-help-requests'],
             'accounting' => ['view-accounting', 'create-income', 'create-expense', 'edit-transactions', 'delete-transactions', 'view-financial-report', 'export-financial-report'],
+            'adjustments' => ['approve-adjustments'],
+            'categories' => ['manage-account-categories'],
             'notices' => ['view-notices', 'create-notices', 'edit-notices', 'delete-notices', 'publish-notices'],
             'dashboard' => ['view-admin-dashboard', 'view-treasurer-dashboard', 'view-member-dashboard', 'view-committee-dashboard'],
             'system' => ['manage-settings', 'manage-roles', 'manage-permissions', 'manage-system-configurations', 'view-audit-logs'],
@@ -33,8 +35,8 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $roles = [
             'Super Admin' => $all,
-            'Admin' => array_merge($groups['members'], $groups['committee'], $groups['projects'], $groups['donations'], $groups['help'], $groups['notices'], ['view-chada', 'view-accounting', 'view-financial-report', 'view-admin-dashboard', 'view-audit-logs']),
-            'Treasurer' => array_merge($groups['chada'], $groups['donations'], $groups['accounting'], ['view-projects', 'view-treasurer-dashboard']),
+            'Admin' => array_merge($groups['members'], $groups['committee'], $groups['projects'], $groups['donations'], $groups['help'], $groups['notices'], $groups['adjustments'], $groups['categories'], ['view-chada', 'view-accounting', 'view-financial-report', 'view-admin-dashboard', 'view-audit-logs']),
+            'Treasurer' => array_merge($groups['chada'], $groups['donations'], $groups['accounting'], $groups['categories'], ['view-projects', 'view-treasurer-dashboard']),
             'Committee Member' => array_merge(['view-members', 'view-member-details', 'view-committee', 'view-projects', 'create-projects', 'edit-projects', 'view-donations', 'view-help-requests', 'view-notices', 'create-notices', 'view-committee-dashboard']),
             'Advisor' => ['view-projects', 'view-financial-report', 'view-committee', 'view-member-dashboard'],
             'Member' => ['view-projects', 'view-notices', 'view-chada', 'view-member-dashboard'],
