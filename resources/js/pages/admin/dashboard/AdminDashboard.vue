@@ -1,132 +1,21 @@
 <template>
-    <AdminLayout
-        title="Admin Overview Dashboard"
-        subtitle="Executive management, member approvals, and operational health."
-    >
-        <div class="space-y-8">
-            <!-- Top 4 Metrics Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <StatsCard
-                    title="Total Registered Alumni"
-                    value="542"
-                    subtitle="Verified Batchmates"
-                    trend="+12 this month"
-                    trend-direction="up"
-                    variant="primary"
-                    :icon="Users"
-                />
-
-                <StatsCard
-                    title="Active Charity Campaigns"
-                    value="3"
-                    subtitle="৳ 12.8L Total Aid Raised"
-                    trend="2 Urgent Aid"
-                    trend-direction="up"
-                    variant="secondary"
-                    :icon="HeartHandshake"
-                />
-
-                <StatsCard
-                    title="Pending Member Approvals"
-                    value="3"
-                    subtitle="Awaiting Verification"
-                    trend="Requires action"
-                    trend-direction="down"
-                    variant="danger"
-                    :icon="UserCheck"
-                />
-
-                <StatsCard
-                    title="Monthly Chada Collection"
-                    value="৳ 48,500"
-                    subtitle="October 2026 (92% Cleared)"
-                    trend="+15% vs Sep"
-                    trend-direction="up"
-                    variant="accent"
-                    :icon="CreditCard"
-                />
-            </div>
-
-            <!-- 2-Col Grid: Pending Approvals Queue + Cash Flow Chart -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <!-- Pending Approvals Widget -->
-                <PendingApprovalsWidget />
-
-                <!-- Cash Flow Chart Widget -->
-                <IncomeExpenseChart />
-            </div>
-
-            <!-- 2-Col Grid: Running Charity Campaigns + Recent Activities -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <!-- Charity Campaigns Mini Cards -->
-                <DonationProgressWidget :projects="campaigns" />
-
-                <!-- Recent Activities Feed -->
-                <RecentActivityFeed :activities="activityLogs" />
-            </div>
+    <AdminLayout title="Admin Overview Dashboard" subtitle="Live membership, projects, chada, and activity">
+        <div class="space-y-6">
+            <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><StatsCard title="Active alumni" :value="String(data.active_members || 0)" subtitle="Approved members" variant="primary" :icon="Users" /><StatsCard title="Running campaigns" :value="String(data.running_projects || 0)" subtitle="Approved projects" variant="secondary" :icon="HeartHandshake" /><StatsCard title="Pending applications" :value="String(data.pending_members || 0)" subtitle="Awaiting review" variant="danger" :icon="UserCheck" /><StatsCard title="Chada collected this month" :value="money(data.month_chada_paid)" subtitle="Recorded payments" variant="accent" :icon="CreditCard" /></div>
+            <div class="grid gap-6 lg:grid-cols-2"><BaseCard title="Pending membership review"><div v-for="person in pending" :key="person.id" class="flex items-center justify-between gap-3 border-b py-3 text-sm"><div><strong>{{ person.full_name }}</strong><p class="text-xs text-text-muted">{{ person.phone }} · Batch {{ person.batch_year }}</p></div><router-link to="/admin/members/pending" class="font-semibold text-primary">Review</router-link></div><p v-if="!pending.length" class="text-sm text-text-muted">No pending applications.</p><router-link to="/admin/members/pending" class="mt-3 block text-sm font-semibold text-primary">Open review queue →</router-link></BaseCard><BaseCard title="Cash flow · last six months"><div v-for="row in data.cash_flow || []" :key="row.name" class="grid grid-cols-3 gap-2 border-b py-2 text-sm"><span>{{ row.name }}</span><span class="text-secondary">+ {{ money(row.income) }}</span><span class="text-danger">− {{ money(row.expense) }}</span></div><router-link to="/admin/accounting/reports" class="mt-3 block text-sm font-semibold text-primary">Full report →</router-link></BaseCard></div>
+            <div class="grid gap-6 lg:grid-cols-2"><BaseCard title="Contact messages"><div v-for="item in messages" :key="item.id" class="border-b py-3 text-sm"><strong>{{ item.subject }}</strong><p>{{ item.message }}</p><p class="text-xs text-text-muted">{{ item.name }} · {{ item.phone }} · {{ date(item.created_at) }}</p><button v-if="!item.read_at" class="text-primary" @click="markRead(item)">Mark read</button></div><p v-if="!messages.length" class="text-sm text-text-muted">No messages received.</p></BaseCard><BaseCard title="Running campaigns"><div v-for="project in data.campaigns || []" :key="project.id" class="border-b py-3 text-sm"><router-link :to="'/projects/' + project.slug" class="font-semibold text-primary">{{ project.title }}</router-link><p class="text-xs text-text-muted">{{ project.project_code }} · {{ money(project.collected_amount) }} raised of {{ money(project.target_amount) }} · {{ project.verified_donations_count }} verified gifts</p></div><p v-if="!data.campaigns?.length" class="text-sm text-text-muted">No running campaigns.</p></BaseCard><BaseCard title="Recent activity"><div v-for="activity in data.activities || []" :key="activity.id" class="border-b py-2 text-sm"><strong>{{ activity.module }} · {{ activity.action }}</strong><p class="text-xs text-text-muted">{{ activity.user?.name || 'System' }} · {{ date(activity.created_at) }}</p></div><p v-if="!data.activities?.length" class="text-sm text-text-muted">No recent activity.</p></BaseCard></div>
         </div>
     </AdminLayout>
 </template>
-
 <script setup>
+import { onMounted, ref } from 'vue';
+import axios from 'axios';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import BaseCard from '@/components/ui/BaseCard.vue';
 import StatsCard from '@/components/dashboard/StatsCard.vue';
-import PendingApprovalsWidget from '@/components/dashboard/PendingApprovalsWidget.vue';
-import IncomeExpenseChart from '@/components/dashboard/IncomeExpenseChart.vue';
-import DonationProgressWidget from '@/components/dashboard/DonationProgressWidget.vue';
-import RecentActivityFeed from '@/components/dashboard/RecentActivityFeed.vue';
-import {
-    Users,
-    HeartHandshake,
-    UserCheck,
-    CreditCard,
-    DollarSign,
-    CheckCircle2,
-    FileText
-} from 'lucide-vue-next';
-
-const campaigns = [
-    { id: 1, code: 'NS12-MED-01', title: 'Medical Fund for Sir M. Rahman (Heart Bypass)', collected: 185000, target: 250000, donors: 42 },
-    { id: 2, code: 'NS12-EMG-03', title: 'Emergency Flood Relief Drive 2026', collected: 92000, target: 150000, donors: 29 },
-    { id: 3, code: 'NS12-EDU-05', title: 'Children Education Fund for Late Batchmate', collected: 65000, target: 100000, donors: 19 },
-];
-
-const activityLogs = [
-    {
-        title: 'Chada Payment Collected (৳ 1,200)',
-        description: 'Treasurer recorded yearly subscription for Tanvir Ahmed (NS12-0001) via bKash.',
-        time: '12 mins ago',
-        icon: DollarSign,
-        iconBg: 'bg-emerald-50 text-secondary',
-        badge: 'Finance',
-        badgeVariant: 'secondary'
-    },
-    {
-        title: 'New Member Approved',
-        description: 'Dr. Rafiqul Islam approved registration for Dr. Nusrat Jahan (Dental Surgeon, Batch 12).',
-        time: '45 mins ago',
-        icon: CheckCircle2,
-        iconBg: 'bg-primary-light text-primary',
-        badge: 'Member',
-        badgeVariant: 'primary'
-    },
-    {
-        title: 'Donation Pledged for Sir M. Rahman',
-        description: 'Anonymous batchmate contributed ৳ 20,000 to the teacher medical fund.',
-        time: '2 hours ago',
-        icon: HeartHandshake,
-        iconBg: 'bg-amber-50 text-amber-700',
-        badge: 'Donation',
-        badgeVariant: 'warning'
-    },
-    {
-        title: 'New Official Notice Issued',
-        description: 'Executive committee published Annual Grand Alumni Reunion Gala 2026 circular.',
-        time: '4 hours ago',
-        icon: FileText,
-        iconBg: 'bg-slate-100 text-slate-700',
-        badge: 'Notice',
-        badgeVariant: 'neutral'
-    }
-];
+import { Users, HeartHandshake, UserCheck, CreditCard } from 'lucide-vue-next';
+const data = ref({}); const pending = ref([]); const messages = ref([]); const error = ref(''); const money = value => '৳ ' + Number(value || 0).toLocaleString(); const date = value => new Date(value).toLocaleString();
+const markRead = async item => { try { await axios.patch('/api/v1/contact-messages/' + item.id + '/read'); item.read_at = new Date().toISOString(); } catch (e) { error.value = e.response?.data?.message || 'Could not update message.'; } };
+onMounted(async () => { try { const [dashboard, approvals, inbox] = await Promise.all([axios.get('/api/v1/dashboard/admin'), axios.get('/api/v1/members/pending'), axios.get('/api/v1/contact-messages')]); data.value = dashboard.data; pending.value = (approvals.data.data || approvals.data).slice(0, 5); messages.value = inbox.data.data.slice(0, 5); } catch (e) { error.value = e.response?.data?.message || 'Could not load dashboard.'; } });
 </script>

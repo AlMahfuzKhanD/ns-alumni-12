@@ -156,9 +156,9 @@
                             Community Aid
                         </h4>
                         <ul class="space-y-2 text-sm text-text-muted">
-                            <li><router-link to="/contact" class="hover:text-primary transition-colors">Emergency Assistance</router-link></li>
+                            <li><router-link to="/help-request" class="hover:text-primary transition-colors">Emergency Assistance</router-link></li>
                             <li><router-link to="/auth/login" class="hover:text-primary transition-colors">Monthly Chada Portal</router-link></li>
-                            <li><router-link to="/contact" class="hover:text-primary transition-colors">Blood Donation Directory</router-link></li>
+                            <li><router-link to="/contact" class="hover:text-primary transition-colors">Contact the committee</router-link></li>
                         </ul>
                     </div>
                 </div>

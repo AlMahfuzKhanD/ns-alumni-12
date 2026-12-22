@@ -52,23 +52,23 @@
                 <!-- Quick Association Metric Highlights -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-14 w-full max-w-4xl">
                     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-border-main shadow-xs">
-                        <p class="text-2xl sm:text-3xl font-black text-primary">500+</p>
+                        <p class="text-2xl sm:text-3xl font-black text-primary">{{ overview.active_members || 0 }}</p>
                         <p class="text-xs sm:text-sm font-medium text-text-muted mt-1">Batchmates Connected</p>
                     </div>
 
                     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-border-main shadow-xs">
-                        <p class="text-2xl sm:text-3xl font-black text-secondary">৳ 12.8L+</p>
+                        <p class="text-2xl sm:text-3xl font-black text-secondary">৳ {{ money(overview.verified_donations) }}</p>
                         <p class="text-xs sm:text-sm font-medium text-text-muted mt-1">Mutual Aid Raised</p>
                     </div>
 
                     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-border-main shadow-xs">
-                        <p class="text-2xl sm:text-3xl font-black text-accent">14</p>
+                        <p class="text-2xl sm:text-3xl font-black text-accent">{{ overview.running_projects || 0 }}</p>
                         <p class="text-xs sm:text-sm font-medium text-text-muted mt-1">Charity Projects</p>
                     </div>
 
                     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-border-main shadow-xs">
-                        <p class="text-2xl sm:text-3xl font-black text-text-main">100%</p>
-                        <p class="text-xs sm:text-sm font-medium text-text-muted mt-1">Transparent Ledger</p>
+                        <p class="text-2xl sm:text-3xl font-black text-text-main">{{ overview.completed_projects || 0 }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-text-muted mt-1">Completed Projects</p>
                     </div>
                 </div>
             </div>
@@ -96,6 +96,8 @@
                 </router-link>
             </div>
 
+            <p v-if="error" role="alert" class="mb-4 text-sm text-danger">{{ error }}</p>
+            <p v-if="!featuredProjects.length" class="mb-4 text-sm text-text-muted">No active public projects yet.</p>
             <!-- Project Cards Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <BaseCard
@@ -125,20 +127,20 @@
                         <!-- Progress Section -->
                         <div class="mt-5 space-y-2">
                             <div class="flex items-center justify-between text-xs font-semibold">
-                                <span class="text-secondary font-bold">৳ {{ project.collected.toLocaleString() }}</span>
-                                <span class="text-text-muted">Target: ৳ {{ project.target.toLocaleString() }}</span>
+                                <span class="text-secondary font-bold">৳ {{ money(project.collected) }}</span>
+                                <span class="text-text-muted">Target: ৳ {{ money(project.target) }}</span>
                             </div>
 
                             <!-- Progress Bar -->
                             <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                                 <div
                                     class="bg-secondary h-2.5 rounded-full transition-all duration-500"
-                                    :style="{ width: `${Math.min(100, (project.collected / project.target) * 100)}%` }"
+                                    :style="{ width: `${Math.min(100, (project.collected / (project.target || 1)) * 100)}%` }"
                                 ></div>
                             </div>
 
                             <div class="flex items-center justify-between text-[11px] text-text-muted pt-1">
-                                <span>{{ Math.round((project.collected / project.target) * 100) }}% Funded</span>
+                                <span>{{ Math.round((project.collected / (project.target || 1)) * 100) }}% Funded</span>
                                 <span>{{ project.donorsCount }} Contributions</span>
                             </div>
                         </div>
@@ -236,6 +238,7 @@
                 </router-link>
             </div>
 
+            <p v-if="!leaders.length" class="text-sm text-text-muted">No current committee listed.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <BaseCard v-for="leader in leaders" :key="leader.name" hoverable class="text-center">
                     <div class="flex flex-col items-center">
@@ -264,6 +267,7 @@
                     </router-link>
                 </div>
 
+                <p v-if="!latestNotices.length" class="text-sm text-text-muted">No public notices yet.</p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <BaseCard v-for="notice in latestNotices" :key="notice.id" hoverable>
                         <div class="flex items-center justify-between mb-3">
@@ -304,7 +308,7 @@
                             Register as a Member
                         </BaseButton>
                     </router-link>
-                    <router-link to="/contact">
+                    <router-link to="/help-request">
                         <BaseButton variant="outline" size="lg" class="bg-white/10 text-white border-white/20 hover:bg-white/20">
                             Emergency Blood / Assistance
                         </BaseButton>
@@ -330,76 +334,22 @@ import {
     ShieldCheck
 } from 'lucide-vue-next';
 
-const featuredProjects = [
-    {
-        id: 1,
-        code: 'NS12-MED-01',
-        title: 'Emergency Medical Treatment Support for Respected Sir M. Rahman',
-        slug: 'medical-support-sir-rahman',
-        category: 'Teacher Support',
-        badgeVariant: 'warning',
-        shortDescription: 'Our beloved mathematics teacher has undergone open heart surgery and requires urgent ICU care support.',
-        collected: 185000,
-        target: 250000,
-        donorsCount: 42
-    },
-    {
-        id: 2,
-        code: 'NS12-AID-02',
-        title: 'Family Rehabilitation Fund for Late Classmate S. Karim',
-        slug: 'rehabilitation-fund-karim',
-        category: 'Family Welfare',
-        badgeVariant: 'secondary',
-        shortDescription: 'Supporting the young children and education fund of our dear batchmate who passed away recently.',
-        collected: 320000,
-        target: 300000,
-        donorsCount: 68
-    },
-    {
-        id: 3,
-        code: 'NS12-EMG-03',
-        title: 'Emergency Flood Relief Drive 2026 for Affected Batch Families',
-        slug: 'flood-relief-2026',
-        category: 'Emergency Relief',
-        badgeVariant: 'primary',
-        shortDescription: 'Providing immediate food packages, dry rations, and clean water supplies to flood-affected alumni families.',
-        collected: 92000,
-        target: 150000,
-        donorsCount: 29
-    }
-];
-
-const leaders = [
-    { name: 'Tanvir Ahmed', designation: 'President', initials: 'TA', profession: 'Sr. Software Architect' },
-    { name: 'Dr. Rafiqul Islam', designation: 'General Secretary', initials: 'RI', profession: 'Assistant Professor' },
-    { name: 'Mahmudul Hasan', designation: 'Treasurer', initials: 'MH', profession: 'Financial Analyst' },
-    { name: 'Prof. Anisuzzaman', designation: 'Chief Advisor', initials: 'AZ', profession: 'Former Head of Dept' }
-];
-
-const latestNotices = [
-    {
-        id: 1,
-        type: 'Reunion',
-        variant: 'primary',
-        title: 'Annual Grand Alumni Reunion & Family Gala 2026',
-        date: 'Oct 28, 2026',
-        summary: 'Registrations are now open for our annual batch reunion. Bring family for an evening of nostalgic memories and dinner.'
-    },
-    {
-        id: 2,
-        type: 'Notice',
-        variant: 'warning',
-        title: 'Monthly Subscription Collection Update for Q4',
-        date: 'Oct 15, 2026',
-        summary: 'Committee request to all active members to clear pending chada dues for smooth running of mutual charity operations.'
-    },
-    {
-        id: 3,
-        type: 'Emergency',
-        variant: 'danger',
-        title: 'Urgent B+ Blood Required at Square Hospital',
-        date: 'Oct 20, 2026',
-        summary: 'Immediate 2 bags of B Positive blood needed for a batchmate mother. Please check directory and contact coordinator.'
-    }
-];
+import { onMounted, reactive, ref } from 'vue';
+import axios from 'axios';
+const overview = reactive({ active_members: 0, verified_donations: 0, running_projects: 0, completed_projects: 0 });
+const featuredProjects = ref([]); const leaders = ref([]); const latestNotices = ref([]); const error = ref('');
+const money = value => Number(value || 0).toLocaleString();
+onMounted(async () => {
+    const results = await Promise.allSettled([
+        axios.get('/api/v1/public/overview'),
+        axios.get('/api/v1/public/projects', { params: { status: 'running', per_page: 3 } }),
+        axios.get('/api/v1/public/committees'),
+        axios.get('/api/v1/public/notices', { params: { per_page: 3 } }),
+    ]);
+    if (results[0].status === 'fulfilled') Object.assign(overview, results[0].value.data);
+    if (results[1].status === 'fulfilled') featuredProjects.value = results[1].value.data.data.slice(0, 3).map(p => ({ id: p.id, code: p.project_code, title: p.title, slug: p.slug, category: p.project_type, badgeVariant: 'secondary', shortDescription: p.short_description, collected: Number(p.collected_amount), target: Number(p.target_amount), donorsCount: p.verified_donations_count || 0 }));
+    if (results[2].status === 'fulfilled') leaders.value = results[2].value.data.flatMap(c => c.assignments.map(a => ({ name: a.member?.full_name, designation: a.designation, initials: a.member?.full_name?.slice(0, 2).toUpperCase() || 'NS', profession: a.member?.profession || c.committee_name }))).filter(x => x.name).slice(0, 4);
+    if (results[3].status === 'fulfilled') latestNotices.value = results[3].value.data.data.slice(0, 3).map(n => ({ id: n.id, type: n.notice_type, variant: n.is_urgent ? 'danger' : 'primary', title: n.title, date: new Date(n.published_at).toLocaleDateString(), summary: n.short_description || n.description }));
+    if (results.some(r => r.status === 'rejected')) error.value = 'Some homepage updates could not be loaded.';
+});
 </script>

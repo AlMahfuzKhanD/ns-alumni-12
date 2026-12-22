@@ -36,7 +36,7 @@ When moving to another PC, clone the branch with your latest work, run the local
 
 ## Current status
 
-The frontend has live notice and job management, with sample dashboard and some homepage data. Phases 2.1–2.7 provide the schema, session authentication, member and committee workflows, monthly chada collection, charity workflows, accounting ledger and reports, notices, and guarded media APIs. Remaining frontend integration is tracked in [project progress](docs/PROGRESS.md) and [the execution plan](docs/PHASE_EXECUTION_PLAN.md). The owner will manually test and accept each phase after the coding phases are finished.
+The frontend has live management screens, dashboards, homepage highlights, committee listings, and contact handling. Phases 2.1–2.7 and 3.1 provide the schema, session authentication, member and committee workflows, monthly chada collection, charity workflows, accounting ledger and reports, notices, and guarded media APIs. Remaining QA and deployment preparation are tracked in [project progress](docs/PROGRESS.md) and [the execution plan](docs/PHASE_EXECUTION_PLAN.md). The owner will manually test and accept each phase after the coding phases are finished.
 
 After pulling Phase 2.5 code, run `php artisan migrate` and `php artisan db:seed` to add the charity workflow fields and new permissions. Public donation submissions remain pending until staff verify payment; only verification creates income and increases a project total. Help-request approval records a decision, not a disbursement. Any actual payout must be recorded through the project expense flow.
 

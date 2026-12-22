@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChadaController;
 use App\Http\Controllers\Api\ChadaPaymentController;
 use App\Http\Controllers\Api\CommitteeController;
+use App\Http\Controllers\Api\ContactMessageController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\HelpRequestController;
@@ -30,6 +32,7 @@ Route::prefix('v1/auth')->group(function () {
     });
 });
 
+Route::get('v1/public/overview', [DashboardController::class, 'publicOverview']);
 Route::get('v1/public/committees', [CommitteeController::class, 'publicIndex']);
 Route::get('v1/public/notices', [NoticeController::class, 'publicIndex']);
 Route::get('v1/public/notices/{slug}', [NoticeController::class, 'publicShow']);
@@ -38,9 +41,15 @@ Route::get('v1/public/media/{media}', [MediaController::class, 'publicShow']);
 Route::get('v1/public/projects', [ProjectController::class, 'publicIndex']);
 Route::get('v1/public/projects/{slug}', [ProjectController::class, 'publicShow']);
 Route::post('v1/public/projects/{slug}/donations', [DonationController::class, 'store'])->middleware('throttle:5,1');
+Route::post('v1/public/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1');
 Route::post('v1/public/help-requests', [HelpRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('contact-messages', [ContactMessageController::class, 'index'])->middleware('can:view-admin-dashboard');
+    Route::patch('contact-messages/{message}/read', [ContactMessageController::class, 'markRead'])->middleware('can:view-admin-dashboard');
+    Route::get('dashboard/admin', [DashboardController::class, 'admin'])->middleware('can:view-admin-dashboard');
+    Route::get('dashboard/treasurer', [DashboardController::class, 'treasurer'])->middleware('can:view-treasurer-dashboard');
+    Route::get('dashboard/member', [DashboardController::class, 'member'])->middleware('can:view-member-dashboard');
     Route::get('notices', [NoticeController::class, 'index'])->middleware('can:view-notices');
     Route::post('notices', [NoticeController::class, 'store'])->middleware('can:create-notices');
     Route::get('notices/{notice}', [NoticeController::class, 'show'])->middleware('can:view-notices');

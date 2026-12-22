@@ -166,9 +166,6 @@
 
             <!-- Page Body Slot -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
-                <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    Management changes are saved. Dashboard figures and some public homepage content are still preview data.
-                </div>
                 <slot />
             </main>
         </div>

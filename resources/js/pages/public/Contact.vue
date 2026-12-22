@@ -19,22 +19,20 @@
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
             <!-- 2-Col: Emergency Hotline + Message Form -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Left: Emergency & Contact Cards -->
+                <!-- Left: Support & Contact Cards -->
                 <div class="space-y-6">
                     <!-- Urgent Card -->
                     <div class="p-6 rounded-2xl bg-gradient-to-br from-red-500 to-red-600 text-white shadow-sm space-y-3">
                         <div class="flex items-center space-x-2">
                             <PhoneCall class="w-5 h-5 text-white animate-pulse" />
-                            <span class="text-xs font-bold uppercase tracking-wider text-red-100">Emergency 24/7 Hotline</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-red-100">Urgent support request</span>
                         </div>
                         <h3 class="text-xl font-black">Medical & Blood Emergency</h3>
                         <p class="text-xs text-red-100 leading-relaxed">
-                            For urgent ICU assistance, blood requests, or sudden bereavement coordination, contact our emergency desk directly.
+                            For urgent ICU assistance, blood requests, or sudden bereavement coordination, submit the support request form for committee review.
                         </p>
                         <div class="pt-2">
-                            <span class="font-mono font-black text-lg bg-white/20 px-3 py-1.5 rounded-xl inline-block tracking-wider">
-                                +880 1700-000000
-                            </span>
+                            <router-link to="/help-request" class="font-bold bg-white/20 px-3 py-2 rounded-xl inline-block">Open support request →</router-link>
                         </div>
                     </div>
 
@@ -45,14 +43,14 @@
                                 <Mail class="w-4 h-4 text-primary shrink-0 mt-0.5" />
                                 <div>
                                     <span class="font-semibold text-text-main block">Official Email</span>
-                                    <span>contact@nsalumni12.org</span>
+                                    <span>Messages are recorded for staff review</span>
                                 </div>
                             </li>
                             <li class="flex items-start space-x-3">
                                 <MapPin class="w-4 h-4 text-primary shrink-0 mt-0.5" />
                                 <div>
                                     <span class="font-semibold text-text-main block">Liaison Office</span>
-                                    <span>NS-12 Secretariat, Dhanmondi, Dhaka, Bangladesh</span>
+                                    <span>Online association desk</span>
                                 </div>
                             </li>
                         </ul>
@@ -61,7 +59,7 @@
 
                 <!-- Right: Send Message Form -->
                 <div class="lg:col-span-2">
-                    <BaseCard title="Send Us a Message" subtitle="Committee members will respond within 24 hours">
+                    <BaseCard title="Send Us a Message" subtitle="Your message is recorded for staff review">
                         <form @submit.prevent="handleSubmit" class="space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <BaseInput
@@ -101,6 +99,7 @@
                                 required
                             />
 
+                            <p v-if="feedback" role="status" class="text-sm text-emerald-700">{{ feedback }}</p><p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
                             <div class="pt-2 flex justify-end">
                                 <BaseButton variant="primary" type="submit" :loading="isSubmitting">
                                     Send Message
@@ -148,6 +147,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import axios from 'axios';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -155,7 +155,7 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { PhoneCall, Mail, MapPin, HelpCircle, ChevronDown } from 'lucide-vue-next';
 
-const isSubmitting = ref(false);
+const isSubmitting = ref(false); const feedback = ref(''); const error = ref('');
 const form = ref({
     name: '',
     phone: '',
@@ -171,8 +171,8 @@ const faqs = ref([
         open: true
     },
     {
-        question: 'How is 100% financial transparency guaranteed?',
-        answer: 'All subscriptions (chada) and charity project donations create permanent records in our central financial ledger. Expense vouchers and bank statements are published on project detail pages for every member to audit.',
+        question: 'How are contributions recorded?',
+        answer: 'All subscriptions (chada) and charity project donations create permanent records in our central financial ledger. Approved project expenses appear on public project detail pages.',
         open: false
     },
     {
@@ -182,17 +182,15 @@ const faqs = ref([
     },
     {
         question: 'Can external non-alumni donors contribute to charity projects?',
-        answer: 'Yes! Well-wishers and sponsors can donate to any active humanitarian project using our bKash, Nagad, or Bank channels. They will receive an official digital acknowledgment receipt.',
+        answer: 'Yes! Well-wishers and sponsors can donate to any active humanitarian project using our bKash, Nagad, or Bank channels. The donation appears on the project after staff verification.',
         open: false
     }
 ]);
 
-const handleSubmit = () => {
-    isSubmitting.value = true;
-    setTimeout(() => {
-        isSubmitting.value = false;
-        alert('Thank you! Your message has been transmitted to the NS-12 secretarial desk.');
-        form.value = { name: '', phone: '', email: '', subject: '', message: '' };
-    }, 800);
+const handleSubmit = async () => {
+    isSubmitting.value = true; feedback.value = ''; error.value = '';
+    try { await axios.post('/api/v1/public/contact', form.value); feedback.value = 'Your message has been recorded for staff review.'; form.value = { name: '', phone: '', email: '', subject: '', message: '' }; }
+    catch (e) { error.value = Object.values(e.response?.data?.errors || {})[0]?.[0] || e.response?.data?.message || 'Could not send message.'; }
+    finally { isSubmitting.value = false; }
 };
 </script>

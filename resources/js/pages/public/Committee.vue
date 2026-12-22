@@ -17,6 +17,7 @@
 
         <!-- Committee Content -->
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+<p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
             <!-- Advisory Panel Section -->
             <div class="space-y-6">
                 <div class="border-b border-border-main pb-4 flex items-center justify-between">
@@ -29,6 +30,7 @@
                     </div>
                 </div>
 
+                <p v-if="!advisors.length" class="text-sm text-text-muted">No current advisors listed.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <BaseCard v-for="advisor in advisors" :key="advisor.name" hoverable>
                         <div class="flex items-start space-x-4">
@@ -51,21 +53,15 @@
                     <div>
                         <h2 class="text-xl sm:text-2xl font-black text-text-main flex items-center">
                             <span class="w-2.5 h-2.5 rounded-full bg-primary mr-2.5"></span>
-                            Executive Committee (2024–2026)
+                            {{ executiveName }}
                         </h2>
                         <p class="text-xs text-text-muted mt-1">Elected/appointed operational leaders of Batch NS-12</p>
                     </div>
 
-                    <div class="flex items-center space-x-2 bg-slate-100 p-1 rounded-xl">
-                        <button class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-primary shadow-xs">
-                            Current Term (2024–2026)
-                        </button>
-                        <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-text-muted hover:text-text-main">
-                            Past Term (2022–2024)
-                        </button>
-                    </div>
+
                 </div>
 
+                <p v-if="!executiveMembers.length" class="text-sm text-text-muted">No current executive members listed.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <BaseCard v-for="exec in executiveMembers" :key="exec.name" hoverable class="text-center">
                         <div class="flex flex-col items-center">
@@ -90,35 +86,11 @@
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 
-const advisors = [
-    {
-        name: 'Prof. Anisuzzaman',
-        role: 'Chief Advisor (Former Head of Dept)',
-        initials: 'AZ',
-        bio: 'Guiding the association in ethical community leadership, educational bursaries, and teacher assistance.'
-    },
-    {
-        name: 'Dr. Shah Alam Chowdhury',
-        role: 'Senior Medical Advisor',
-        initials: 'SC',
-        bio: 'Reviewing and overseeing hospital case evaluations for emergency medical campaigns.'
-    },
-    {
-        name: 'Advocate M. H. Kabir',
-        role: 'Legal Advisor',
-        initials: 'MK',
-        bio: 'Advising on association bylaws, governance, and institutional alignment.'
-    }
-];
-
-const executiveMembers = [
-    { name: 'Tanvir Ahmed', designation: 'President', initials: 'TA', profession: 'Sr. Software Architect', organization: 'Tech Solutions Ltd' },
-    { name: 'Dr. Rafiqul Islam', designation: 'General Secretary', initials: 'RI', profession: 'Assistant Professor', organization: 'Dhaka Medical College' },
-    { name: 'Mahmudul Hasan', designation: 'Treasurer', initials: 'MH', profession: 'Financial Analyst', organization: 'Standard Chartered' },
-    { name: 'Kamrul Hasan', designation: 'Vice President', initials: 'KH', profession: 'Entrepreneur', organization: 'Apex Ventures' },
-    { name: 'Sajid Karim', designation: 'Joint Secretary', initials: 'SK', profession: 'Marketing Director', organization: 'Grameenphone' },
-    { name: 'Nafis Imtiaz', designation: 'Organizing Secretary', initials: 'NI', profession: 'Civil Engineer', organization: 'PWD Bangladesh' },
-    { name: 'Zubair Hossain', designation: 'Office Secretary', initials: 'ZH', profession: 'Operations Lead', organization: 'BRAC' },
-    { name: 'Fahim Faisal', designation: 'Executive Member', initials: 'FF', profession: 'Business Development', organization: 'Unilever' }
-];
+import { computed, onMounted, ref } from 'vue';
+import axios from 'axios';
+const committees = ref([]); const error = ref('');
+const executiveName = computed(() => committees.value.find(c => c.committee_type === 'executive')?.committee_name || 'Executive Committee');
+const people = type => committees.value.filter(c => c.committee_type === type).flatMap(c => c.assignments.filter(a => a.member).map(a => ({ name: a.member.full_name, initials: a.member.full_name.slice(0, 2).toUpperCase(), role: a.designation, designation: a.designation, bio: a.member.profession || c.description || '', profession: a.member.profession || '', organization: a.member.organization || '' })));
+const advisors = computed(() => people('advisor')); const executiveMembers = computed(() => people('executive'));
+onMounted(async () => { try { committees.value = (await axios.get('/api/v1/public/committees')).data; } catch (e) { error.value = e.response?.data?.message || 'Could not load the committee.'; } });
 </script>
