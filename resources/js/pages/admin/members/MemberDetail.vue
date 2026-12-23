@@ -37,6 +37,8 @@
                     </div>
                 </BaseCard>
 
+                <BaseCard v-if="auth.hasPermission('manage-member-documents')" title="Protected member documents" subtitle="Authorized staff and the member can access these files"><div class="space-y-3"><div v-for="file in documents" :key="file.id" class="flex justify-between gap-3 border-b py-2 text-sm"><a :href="file.url" target="_blank" rel="noopener noreferrer" class="text-primary">{{ file.original_name }}</a><button class="text-danger" @click="removeDocument(file)">Remove</button></div><p v-if="!documents.length" class="text-sm text-text-muted">No documents uploaded.</p><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" @change="documentFile = $event.target.files[0] || null" /><BaseButton variant="outline" size="sm" :disabled="!documentFile" @click="uploadDocument">Upload document</BaseButton></div></BaseCard>
+
                 <BaseCard title="Committee history" subtitle="Recorded designations and terms">
                     <div v-if="member.assignments?.length" class="space-y-3">
                         <div v-for="assignment in member.assignments" :key="assignment.id" class="rounded-xl border border-border-main p-4 text-sm">
@@ -85,7 +87,7 @@ import { useAuthStore } from '@/stores/authStore';
 
 const route = useRoute();
 const auth = useAuthStore();
-const member = ref(null);
+const member = ref(null); const documents = ref([]); const documentFile = ref(null);
 const form = ref({});
 const isEditOpen = ref(false);
 const loading = ref(false);
@@ -100,6 +102,7 @@ const load = async () => {
     try {
         const { data } = await axios.get(`/api/v1/members/${route.params.id}`);
         member.value = data;
+        if (auth.hasPermission('manage-member-documents')) documents.value = (await axios.get('/api/v1/media', { params: { collection: 'member_document', related_id: data.id } })).data;
     } catch (requestError) {
         error.value = requestError.response?.data?.message || 'Could not load member.';
     } finally {
@@ -139,5 +142,7 @@ const changeStatus = async (status) => {
     }
 };
 
+const uploadDocument = async () => { if (!documentFile.value) return; try { const body = new FormData(); body.append('collection', 'member_document'); body.append('related_id', member.value.id); body.append('file', documentFile.value); await axios.post('/api/v1/media', body); documentFile.value = null; message.value = 'Document uploaded.'; await load(); } catch (e) { error.value = Object.values(e.response?.data?.errors || {})[0]?.[0] || e.response?.data?.message || 'Could not upload document.'; } };
+const removeDocument = async file => { if (!confirm('Remove ' + file.original_name + '?')) return; try { await axios.delete('/api/v1/media/' + file.id); message.value = 'Document removed.'; await load(); } catch (e) { error.value = e.response?.data?.message || 'Could not remove document.'; } };
 onMounted(load);
 </script>

@@ -1,11 +1,22 @@
 <?php
 
+use App\Http\Controllers\Api\AccountCategoryController;
+use App\Http\Controllers\Api\AccountingController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChadaController;
 use App\Http\Controllers\Api\ChadaPaymentController;
 use App\Http\Controllers\Api\CommitteeController;
+use App\Http\Controllers\Api\ContactMessageController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DonationController;
+use App\Http\Controllers\Api\FinancialReportController;
+use App\Http\Controllers\Api\HelpRequestController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\PasswordController;
+use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectExpenseController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->group(function () {
@@ -21,9 +32,67 @@ Route::prefix('v1/auth')->group(function () {
     });
 });
 
+Route::get('v1/public/overview', [DashboardController::class, 'publicOverview']);
 Route::get('v1/public/committees', [CommitteeController::class, 'publicIndex']);
+Route::get('v1/public/notices', [NoticeController::class, 'publicIndex']);
+Route::get('v1/public/notices/{slug}', [NoticeController::class, 'publicShow']);
+Route::get('v1/public/media', [MediaController::class, 'publicIndex']);
+Route::get('v1/public/media/{media}', [MediaController::class, 'publicShow']);
+Route::get('v1/public/projects', [ProjectController::class, 'publicIndex']);
+Route::get('v1/public/projects/{slug}', [ProjectController::class, 'publicShow']);
+Route::post('v1/public/projects/{slug}/donations', [DonationController::class, 'store'])->middleware('throttle:5,1');
+Route::post('v1/public/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1');
+Route::post('v1/public/help-requests', [HelpRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('v1')->group(function () {
+    Route::get('contact-messages', [ContactMessageController::class, 'index'])->middleware('can:view-admin-dashboard');
+    Route::patch('contact-messages/{message}/read', [ContactMessageController::class, 'markRead'])->middleware('can:view-admin-dashboard');
+    Route::get('dashboard/admin', [DashboardController::class, 'admin'])->middleware('can:view-admin-dashboard');
+    Route::get('dashboard/treasurer', [DashboardController::class, 'treasurer'])->middleware('can:view-treasurer-dashboard');
+    Route::get('dashboard/member', [DashboardController::class, 'member'])->middleware('can:view-member-dashboard');
+    Route::get('notices', [NoticeController::class, 'index'])->middleware('can:view-notices');
+    Route::post('notices', [NoticeController::class, 'store'])->middleware('can:create-notices');
+    Route::get('notices/{notice}', [NoticeController::class, 'show'])->middleware('can:view-notices');
+    Route::put('notices/{notice}', [NoticeController::class, 'update'])->middleware('can:view-notices');
+    Route::post('notices/{notice}/publish', [NoticeController::class, 'publish'])->middleware('can:publish-notices');
+    Route::post('notices/{notice}/archive', [NoticeController::class, 'archive'])->middleware('can:delete-notices');
+    Route::get('media', [MediaController::class, 'index']);
+    Route::post('media', [MediaController::class, 'upload']);
+    Route::get('media/{media}', [MediaController::class, 'show']);
+    Route::delete('media/{media}', [MediaController::class, 'destroy']);
+    Route::get('transactions', [AccountingController::class, 'index'])->middleware('can:view-accounting');
+    Route::get('transactions/{transaction}', [AccountingController::class, 'show'])->middleware('can:view-accounting');
+    Route::post('transactions/{transaction}/corrections', [AccountingController::class, 'requestCorrection'])->middleware('can:edit-transactions');
+    Route::patch('transactions/{transaction}/review', [AccountingController::class, 'reviewCorrection'])->middleware('can:approve-adjustments');
+    Route::get('transactions/{transaction}/proof', [AccountingController::class, 'proof'])->middleware('can:view-accounting');
+    Route::post('income', [AccountingController::class, 'storeIncome'])->middleware('can:create-income');
+    Route::post('expenses', [AccountingController::class, 'storeExpense'])->middleware('can:create-expense');
+    Route::get('financial-reports', [FinancialReportController::class, 'show'])->middleware('can:view-financial-report');
+    Route::get('financial-reports/export', [FinancialReportController::class, 'export'])->middleware('can:export-financial-report');
+    Route::get('account-categories', [AccountCategoryController::class, 'index'])->middleware('can:view-accounting');
+    Route::post('account-categories', [AccountCategoryController::class, 'store'])->middleware('can:manage-account-categories');
+    Route::patch('account-categories/{category}', [AccountCategoryController::class, 'update'])->middleware('can:manage-account-categories');
+    Route::get('accounting/audit', [AccountingController::class, 'audit'])->middleware('can:view-audit-logs');
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('can:view-projects');
+    Route::post('projects', [ProjectController::class, 'store'])->middleware('can:create-projects');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->middleware('can:view-projects');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->middleware('can:edit-projects');
+    Route::post('projects/{project}/submit', [ProjectController::class, 'submit'])->middleware('can:create-projects');
+    Route::post('projects/{project}/approve', [ProjectController::class, 'approve'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/reject', [ProjectController::class, 'reject'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/complete', [ProjectController::class, 'complete'])->middleware('can:approve-projects');
+    Route::post('projects/{project}/cancel', [ProjectController::class, 'cancel'])->middleware('can:approve-projects');
+    Route::delete('projects/{project}', [ProjectController::class, 'archive'])->middleware('can:delete-projects');
+    Route::post('projects/{project}/expenses', [ProjectExpenseController::class, 'store'])->middleware('can:create-expense');
+    Route::get('project-expenses/{expense}/proof', [ProjectExpenseController::class, 'proof'])->middleware('can:view-accounting');
+    Route::get('donations', [DonationController::class, 'index'])->middleware('can:view-projects');
+    Route::get('donations/{donation}', [DonationController::class, 'show'])->middleware('can:view-projects');
+    Route::post('donations/{donation}/verify', [DonationController::class, 'verify'])->middleware('can:manage-donations');
+    Route::post('donations/{donation}/reject', [DonationController::class, 'reject'])->middleware('can:manage-donations');
+    Route::get('donations/{donation}/proof', [DonationController::class, 'proof'])->middleware('can:view-projects');
+    Route::get('my-help-requests', [HelpRequestController::class, 'mine']);
+    Route::get('help-requests', [HelpRequestController::class, 'index'])->middleware('can:view-help-requests');
+    Route::patch('help-requests/{help}', [HelpRequestController::class, 'review'])->middleware('can:manage-help-requests');
     Route::get('chadas', [ChadaController::class, 'index'])->middleware('can:view-chada');
     Route::get('chada-settings', [ChadaController::class, 'settings'])->middleware('can:view-chada');
     Route::put('chada-settings', [ChadaController::class, 'saveSetting'])->middleware('can:create-chada');

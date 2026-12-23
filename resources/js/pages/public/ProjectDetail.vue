@@ -1,272 +1,28 @@
 <template>
     <PublicLayout>
-        <!-- Top Back Nav -->
-        <div class="bg-white border-b border-border-main py-4">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-                <router-link to="/projects" class="inline-flex items-center text-xs font-semibold text-text-muted hover:text-primary transition-colors">
-                    <ArrowLeft class="w-4 h-4 mr-1.5" />
-                    Back to All Projects
-                </router-link>
-
-                <div class="flex items-center space-x-2">
-                    <BaseBadge variant="secondary" dot size="sm">Active Campaign</BaseBadge>
-                    <span class="text-xs font-mono font-medium text-text-muted">NS12-MED-01</span>
-                </div>
+        <div class="mx-auto max-w-6xl space-y-6 px-4 py-10"><router-link to="/projects" class="text-sm font-semibold text-primary">← All projects</router-link><p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p><p v-if="message" role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ message }}</p><p v-if="loading" class="text-sm">Loading project…</p>
+            <div v-if="project" class="grid gap-6 lg:grid-cols-3"><div class="space-y-6 lg:col-span-2"><div><div class="flex items-center gap-2"><BaseBadge :variant="project.project_status === 'running' ? 'secondary' : 'neutral'">{{ project.project_status }}</BaseBadge><span class="font-mono text-xs">{{ project.project_code }}</span></div><h1 class="mt-3 text-3xl font-black">{{ project.title }}</h1><p class="mt-2 text-sm text-text-muted">{{ project.project_type }} · Supporting {{ project.beneficiary_name }}</p></div><img v-if="project.beneficiary_image" :src="'/api/v1/public/media/' + project.beneficiary_image" :alt="project.beneficiary_name" class="max-h-80 w-full rounded-xl object-cover" /><BaseCard title="Project gallery"><div v-if="gallery.length" class="grid grid-cols-2 gap-3"><a v-for="file in gallery" :key="file.id" :href="file.url" target="_blank" rel="noopener noreferrer"><img :src="file.url" :alt="file.original_name" class="h-40 w-full rounded-lg object-cover" loading="lazy" /></a></div><p v-else class="text-sm text-text-muted">No gallery photos yet.</p></BaseCard><BaseCard title="Project story"><p class="whitespace-pre-line text-sm leading-7 text-text-muted">{{ project.full_description }}</p></BaseCard><BaseCard title="Verified expense summary"><div v-if="project.expenses?.length" class="space-y-2"><div v-for="expense in project.expenses" :key="expense.id" class="flex justify-between border-b py-2 text-sm"><span>{{ expense.description }}<small class="block text-text-muted">{{ date(expense.expense_date) }}</small></span><strong>৳ {{ money(expense.amount) }}</strong></div></div><p v-else class="text-sm text-text-muted">No expenses recorded.</p></BaseCard><BaseCard v-if="project.completion_report" title="Completion report"><p class="whitespace-pre-line text-sm">{{ project.completion_report }}</p></BaseCard></div>
+                <div class="space-y-5"><BaseCard title="Funding progress"><p class="text-2xl font-black text-secondary">৳ {{ money(project.collected_amount) }}</p><p class="text-sm text-text-muted">of ৳ {{ money(project.target_amount) }} target</p><div class="mt-4 h-3 rounded-full bg-slate-100"><div class="h-3 rounded-full bg-secondary" :style="{ width: progress + '%' }"></div></div><div class="mt-4 grid grid-cols-2 gap-3 text-xs"><p>{{ project.verified_donations_count }} verified donations</p><p>Expenses after corrections: ৳ {{ money(project.expense_amount) }}</p></div><p class="mt-3 text-sm font-semibold">Remaining project balance: ৳ {{ money(Number(project.collected_amount) - Number(project.expense_amount)) }}</p><BaseButton v-if="project.project_status === 'running'" variant="secondary" size="sm" class="mt-5" @click="donateOpen = true">Submit a donation</BaseButton></BaseCard><BaseCard v-if="project.ledger_corrections?.length" title="Ledger corrections"><div v-for="item in project.ledger_corrections" :key="item.id" class="border-t py-2 text-xs"><strong>{{ item.transaction_type }} · {{ item.direction === 'credit' ? '+' : '−' }}৳ {{ money(item.amount) }}</strong><p>{{ date(item.transaction_date) }}</p></div></BaseCard><p class="text-xs text-text-muted">Donation submissions are reviewed before appearing in these totals. No online payment is processed on this page.</p></div>
             </div>
+            <BaseModal v-model="donateOpen" title="Submit donation for verification" max-width="md"><div class="max-h-[65vh] space-y-3 overflow-y-auto pr-2"><BaseInput v-model="form.donor_name" label="Your name" required /><BaseInput v-model="form.donor_phone" label="Phone" required /><BaseInput v-model="form.amount" label="Amount paid (BDT)" type="number" required /><label class="block text-sm font-semibold">Payment method<select v-model="form.payment_method" class="mt-1 block w-full rounded-xl border p-3"><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank transfer</option><option value="cash">Cash</option></select></label><BaseInput v-model="form.transaction_no" label="Transaction reference (optional)" /><label class="block text-sm font-semibold">Name display<select v-model="form.visibility" class="mt-1 block w-full rounded-xl border p-3"><option value="public">Public name</option><option value="anonymous">Anonymous</option><option value="members">Members only</option></select></label><label class="block text-sm font-semibold">Payment proof (optional; JPG, PNG, PDF; max 5 MB)<input type="file" accept=".jpg,.jpeg,.png,.pdf" class="mt-1 block w-full text-xs" @change="proof = $event.target.files[0] || null" /></label><p v-if="formError" role="alert" class="text-xs text-danger">{{ formError }}</p></div><template #footer="{ close }"><BaseButton variant="outline" size="sm" @click="close">Cancel</BaseButton><BaseButton variant="secondary" size="sm" :loading="saving" @click="submit(close)">Submit for review</BaseButton></template></BaseModal>
         </div>
-
-        <!-- Project Overview & Hero -->
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Left 2 Cols: Story, Beneficiary, Transparency -->
-                <div class="lg:col-span-2 space-y-8">
-                    <!-- Title & Meta -->
-                    <div>
-                        <div class="flex items-center space-x-2 mb-3">
-                            <span class="px-2.5 py-1 text-xs font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                                Teacher Support Fund
-                            </span>
-                            <span class="text-xs text-text-muted">Initiated Oct 12, 2026 &bull; Verified by Committee</span>
-                        </div>
-                        <h1 class="text-2xl sm:text-4xl font-extrabold text-text-main leading-tight">
-                            Emergency Medical Treatment Support for Respected Sir M. Rahman
-                        </h1>
-                    </div>
-
-                    <!-- Story Content -->
-                    <BaseCard title="The Situation & Urgency" subtitle="Verified medical report and background">
-                        <div class="prose prose-sm max-w-none text-text-muted space-y-4 leading-relaxed">
-                            <p>
-                                Many of us remember Sir M. Rahman from our classes in 2010–2012. His patient teaching, gentle smile, and encouragement shaped countless careers among us. Last week, Sir suffered a severe cardiac event and was rushed to the National Heart Foundation ICU.
-                            </p>
-                            <p>
-                                Following emergency diagnostic angiography, doctors performed an immediate bypass surgery. While the surgery was successful, the prolonged ICU hospitalization, ventilation charges, and specialized cardiac medications have exceeded the family's savings.
-                            </p>
-                            <p>
-                                The executive committee of NS-12 visited Sir and his son at the hospital on Monday, verified all hospital vouchers, and initiated this dedicated fund drive with a target of <strong>৳ 2,50,000</strong> to cover the remaining hospital dues.
-                            </p>
-                        </div>
-
-                        <!-- Beneficiary Dignity Box -->
-                        <div class="mt-6 p-4 rounded-xl bg-slate-50 border border-border-main flex items-center space-x-4">
-                            <div class="w-12 h-12 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-lg shrink-0">
-                                MR
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-text-main">M. Rahman (Senior Teacher, Retired)</h4>
-                                <p class="text-xs text-text-muted">Admitted at National Heart Foundation, Mirpur, Dhaka. Cabin #402.</p>
-                            </div>
-                        </div>
-                    </BaseCard>
-
-                    <!-- Financial Transparency Breakdown Table -->
-                    <BaseCard
-                        title="Transparent Expense Ledger"
-                        subtitle="Detailed itemized expenses verified by association treasurer"
-                    >
-                        <BaseTable col-span="4">
-                            <template #head>
-                                <th class="px-4 py-2.5">Date</th>
-                                <th class="px-4 py-2.5">Expense Description</th>
-                                <th class="px-4 py-2.5">Voucher / Receipt</th>
-                                <th class="px-4 py-2.5 text-right">Amount (BDT)</th>
-                            </template>
-                            <template #body>
-                                <tr v-for="expense in expenses" :key="expense.id" class="text-xs">
-                                    <td class="px-4 py-3 text-text-muted">{{ expense.date }}</td>
-                                    <td class="px-4 py-3 font-medium text-text-main">{{ expense.desc }}</td>
-                                    <td class="px-4 py-3 text-primary font-mono">{{ expense.voucher }}</td>
-                                    <td class="px-4 py-3 text-right font-bold text-text-main">৳ {{ expense.amount.toLocaleString() }}</td>
-                                </tr>
-                            </template>
-                        </BaseTable>
-
-                        <div class="mt-4 p-3 rounded-xl bg-slate-50 flex items-center justify-between text-xs font-semibold">
-                            <span>Total Disbursed to Date:</span>
-                            <span class="text-secondary font-bold text-sm">৳ 1,45,000</span>
-                        </div>
-                    </BaseCard>
-                </div>
-
-                <!-- Right 1 Col: Donation Target & Action Widget -->
-                <div class="space-y-6">
-                    <BaseCard class="sticky top-24">
-                        <div class="space-y-5">
-                            <div>
-                                <span class="text-xs font-bold text-text-muted uppercase">Fundraising Status</span>
-                                <div class="flex items-baseline space-x-2 mt-1">
-                                    <span class="text-3xl font-extrabold text-secondary">৳ 1,85,000</span>
-                                    <span class="text-sm text-text-muted">raised of ৳ 2,50,000</span>
-                                </div>
-                            </div>
-
-                            <!-- Progress Bar -->
-                            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-                                <div class="bg-secondary h-3 rounded-full transition-all" style="width: 74%"></div>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3 text-center py-2 border-y border-border-main text-xs">
-                                <div>
-                                    <p class="font-bold text-text-main text-base">74%</p>
-                                    <p class="text-text-muted">Goal Reached</p>
-                                </div>
-                                <div>
-                                    <p class="font-bold text-text-main text-base">42</p>
-                                    <p class="text-text-muted">Total Donors</p>
-                                </div>
-                            </div>
-
-                            <!-- Big Donate Button -->
-                            <BaseButton variant="secondary" size="lg" fullWidth @click="isDonateModalOpen = true">
-                                <template #icon>
-                                    <HeartHandshake class="w-5 h-5" />
-                                </template>
-                                Donate To This Project
-                            </BaseButton>
-
-                            <p class="text-[11px] text-text-muted text-center leading-tight">
-                                Contributions can be given via bKash, Nagad, or direct Bank Transfer. Real-time receipts generated.
-                            </p>
-                        </div>
-
-                        <!-- Recent Contributors Section -->
-                        <div class="mt-6 pt-6 border-t border-border-main space-y-3">
-                            <h4 class="text-xs font-bold text-text-main uppercase tracking-wider">
-                                Recent Contributors
-                            </h4>
-
-                            <div class="space-y-2.5">
-                                <div v-for="donor in donors" :key="donor.name" class="flex items-center justify-between text-xs">
-                                    <div class="flex items-center space-x-2">
-                                        <div class="w-6 h-6 rounded-full bg-primary-light text-primary flex items-center justify-center font-bold text-[10px]">
-                                            {{ donor.name.charAt(0) }}
-                                        </div>
-                                        <span class="font-medium text-text-main">{{ donor.name }}</span>
-                                    </div>
-                                    <span class="font-semibold text-secondary">৳ {{ donor.amount.toLocaleString() }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </BaseCard>
-                </div>
-            </div>
-        </section>
-
-        <!-- Interactive Donation Modal -->
-        <BaseModal
-            v-model="isDonateModalOpen"
-            title="Donate to Teacher Support Fund"
-            subtitle="NS12-MED-01: Supporting Sir M. Rahman"
-            max-width="lg"
-        >
-            <div class="space-y-5">
-                <!-- Preset Amount Selector -->
-                <div>
-                    <label class="block text-xs font-semibold text-text-main mb-2">Select Donation Amount (BDT)</label>
-                    <div class="grid grid-cols-4 gap-2">
-                        <button
-                            v-for="amt in [500, 1000, 2000, 5000]"
-                            :key="amt"
-                            type="button"
-                            @click="selectedAmount = amt"
-                            :class="[
-                                'py-2 rounded-xl text-xs font-bold transition-all border',
-                                selectedAmount === amt
-                                    ? 'bg-secondary text-white border-secondary shadow-xs'
-                                    : 'bg-white text-text-main border-border-main hover:bg-slate-50'
-                            ]"
-                        >
-                            ৳ {{ amt }}
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Custom Amount -->
-                <BaseInput
-                    v-model="customAmount"
-                    label="Or Enter Custom Amount"
-                    placeholder="Enter amount in BDT"
-                    type="number"
-                />
-
-                <!-- Donor Identity -->
-                <div class="space-y-3">
-                    <BaseInput
-                        v-model="donorName"
-                        label="Your Name (Optional if anonymous)"
-                        placeholder="e.g. Tanvir (Batch 12)"
-                    />
-
-                    <div class="flex items-center space-x-2 text-xs">
-                        <input
-                            id="anon"
-                            type="checkbox"
-                            v-model="isAnonymous"
-                            class="rounded text-primary focus:ring-primary h-4 w-4"
-                        />
-                        <label for="anon" class="text-text-muted">Display my donation as "Anonymous Batchmate" on the public wall</label>
-                    </div>
-                </div>
-
-                <!-- Payment Accounts Info -->
-                <div class="p-4 bg-slate-50 rounded-xl border border-border-main space-y-2 text-xs">
-                    <p class="font-bold text-text-main">Official Association Accounts:</p>
-                    <div class="flex items-center justify-between text-text-muted">
-                        <span>bKash / Nagad (Merchant):</span>
-                        <span class="font-mono font-bold text-text-main">017XXXXXXXX</span>
-                    </div>
-                    <div class="flex items-center justify-between text-text-muted">
-                        <span>Bank (City Bank):</span>
-                        <span class="font-mono font-bold text-text-main">NS-12 Alumni &bull; 1102938472</span>
-                    </div>
-                </div>
-            </div>
-
-            <template #footer="{ close }">
-                <BaseButton variant="outline" size="sm" @click="close">
-                    Cancel
-                </BaseButton>
-                <BaseButton variant="secondary" size="sm" @click="handleDonationSubmit(close)">
-                    Confirm & Pledge ৳ {{ customAmount || selectedAmount }}
-                </BaseButton>
-            </template>
-        </BaseModal>
     </PublicLayout>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { onMounted, ref, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import axios from 'axios';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import BaseTable from '@/components/ui/BaseTable.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
-import { ArrowLeft, HeartHandshake } from 'lucide-vue-next';
-
-const isDonateModalOpen = ref(false);
-const selectedAmount = ref(2000);
-const customAmount = ref('');
-const donorName = ref('');
-const isAnonymous = ref(false);
-
-const expenses = [
-    { id: 1, date: 'Oct 14, 2026', desc: 'ICU Advance Payment Deposit (National Heart Foundation)', voucher: 'VCH-NHF-10492', amount: 80000 },
-    { id: 2, date: 'Oct 16, 2026', desc: 'Emergency Bypass Consumables & Medication Supply', voucher: 'VCH-MED-3847', amount: 45000 },
-    { id: 3, date: 'Oct 18, 2026', desc: 'Post-operative Cardiac Monitoring & Blood Bags (4 Bags)', voucher: 'VCH-BLD-0921', amount: 20000 },
-];
-
-const donors = [
-    { name: 'Dr. Rafiqul Islam', amount: 15000 },
-    { name: 'Mahmudul Hasan', amount: 10000 },
-    { name: 'Anonymous Batchmate', amount: 20000 },
-    { name: 'Tanvir Ahmed', amount: 10000 },
-    { name: 'Farhan & Group', amount: 25000 },
-];
-
-const handleDonationSubmit = (closeModal) => {
-    alert(`Thank you! Your pledge of BDT ${customAmount.value || selectedAmount.value} has been recorded. Complete transfer to our official bKash/Bank account.`);
-    closeModal();
-};
+const route = useRoute(); const project = ref(null); const gallery = ref([]); const loading = ref(false); const saving = ref(false); const error = ref(''); const formError = ref(''); const message = ref(''); const donateOpen = ref(false); const proof = ref(null);
+const blank = () => ({ donor_name: '', donor_phone: '', amount: '', payment_method: 'bkash', transaction_no: '', visibility: 'public' }); const form = ref(blank());
+const money = value => Number(value || 0).toLocaleString(); const date = value => new Date(value).toLocaleDateString(); const progress = computed(() => project.value ? Math.min(100, Math.round(Number(project.value.collected_amount) / Number(project.value.target_amount) * 100)) : 0);
+const load = async () => { loading.value = true; error.value = ''; try { project.value = (await axios.get('/api/v1/public/projects/' + route.params.slug)).data; try { gallery.value = (await axios.get('/api/v1/public/media', { params: { collection: 'project_gallery', related_id: project.value.id } })).data; } catch { gallery.value = []; } } catch (e) { project.value = null; error.value = e.response?.status === 404 ? 'This public project was not found.' : 'Could not load project.'; } finally { loading.value = false; } };
+const submit = async close => { saving.value = true; formError.value = ''; try { const payload = new FormData(); for (const [key, value] of Object.entries(form.value)) if (value) payload.append(key, value); if (proof.value) payload.append('payment_proof', proof.value); await axios.post('/api/v1/public/projects/' + route.params.slug + '/donations', payload); message.value = 'Donation submitted. Staff will verify the payment before it appears in the project total.'; form.value = blank(); proof.value = null; close(); } catch (e) { formError.value = Object.values(e.response?.data?.errors || {})[0]?.[0] || e.response?.data?.message || 'Could not submit donation.'; } finally { saving.value = false; } };
+watch(() => route.params.slug, load); onMounted(load);
 </script>
